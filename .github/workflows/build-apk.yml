@@ -1,0 +1,77 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Set up Capacitor Android project
+        run: |
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply Ludo Premium launcher icons
+        run: |
+          if [ -f "public/pwa-512x512.png" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || true
+            if command -v convert >/dev/null 2>&1; then
+              RES="android/app/src/main/res"
+              FG_SRC="public/pwa-maskable-512x512.png"
+              [ ! -f "$FG_SRC" ] && FG_SRC="public/pwa-512x512.png"
+
+              for pair in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+                IFS=':' read -r density size fgsize <<< "$pair"
+                dir="$RES/mipmap-$density"
+                mkdir -p "$dir"
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+                convert "$FG_SRC" -resize "${fgsize}x${fgsize}" "$dir/ic_launcher_foreground.png"
+              done
+
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#070b14</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
+            fi
+          fi
+
+      - name: Remove dev screenshots from bundled APK assets
+        run: rm -rf android/app/src/main/assets/public/assets/aistudio || true
+
+      - name: Build standalone debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Ludo Premium APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ludo-Premium-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

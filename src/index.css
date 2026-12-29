@@ -1,0 +1,213 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-void: #070b14;
+  --surface-deep: #0b1120;
+  --surface-card: #10192b;
+  --gold-hairline: rgba(251, 191, 36, 0.28);
+  --ludo-blue: #2563eb;
+  --ludo-emerald: #059669;
+  --ludo-amber: #d97706;
+  --ludo-rose: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.1) 0%, transparent 42%),
+    radial-gradient(circle at 50% 30%, #142038 0%, var(--bg-void) 74%);
+  color: #f8fafc;
+  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: 'Outfit', 'Hind Siliguri', system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.board-frame {
+  aspect-ratio: 1 / 1;
+  width: min(94vw, calc(100dvh - 208px), 660px);
+  background: var(--surface-deep);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px var(--gold-hairline),
+    0 24px 60px -14px rgba(0, 0, 0, 0.88),
+    0 0 44px rgba(217, 119, 6, 0.16);
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+@media (min-width: 768px) {
+  .board-frame {
+    width: min(74vw, calc(100dvh - 184px), 640px);
+  }
+}
+
+.yard-glow-purple {
+  box-shadow: 0 0 22px rgba(37, 99, 235, 0.62), inset 0 0 14px rgba(37, 99, 235, 0.25);
+}
+.yard-glow-emerald {
+  box-shadow: 0 0 22px rgba(5, 150, 105, 0.62), inset 0 0 14px rgba(5, 150, 105, 0.25);
+}
+.yard-glow-amber {
+  box-shadow: 0 0 24px rgba(217, 119, 6, 0.68), inset 0 0 14px rgba(217, 119, 6, 0.28);
+}
+.yard-glow-rose {
+  box-shadow: 0 0 22px rgba(220, 38, 38, 0.62), inset 0 0 14px rgba(220, 38, 38, 0.25);
+}
+
+.dice-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 8px;
+  gap: 2px;
+  position: relative;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, filter 0.18s ease;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  user-select: none;
+}
+
+@media (min-width: 768px) {
+  .dice-btn {
+    width: 60px;
+    height: 60px;
+    padding: 9px;
+    border-radius: 15px;
+  }
+}
+
+.dice-btn.active-dice {
+  transform: scale(1.06);
+  animation: dicePulse 1.3s infinite ease-in-out;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.72), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.dice-btn.rolling {
+  animation: diceSpin 0.34s linear infinite;
+}
+
+.dice-dot {
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  align-self: center;
+  justify-self: center;
+}
+
+.pawn-token {
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), filter 0.15s ease;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.78));
+  will-change: transform, filter;
+  user-select: none;
+}
+
+.pawn-token.selectable {
+  animation: pawnBounceGlow 0.9s infinite ease-in-out;
+  z-index: 45 !important;
+  cursor: pointer;
+}
+
+.pawn-token.moving-glow {
+  filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.95)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.9));
+  z-index: 66 !important;
+}
+
+.move-popover {
+  position: absolute;
+  z-index: 80;
+  max-width: calc(100% - 20px);
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(251, 191, 36, 0.75);
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(10px);
+  transform-origin: center center;
+}
+
+.move-popover.flipped-player {
+  transform: rotate(180deg);
+}
+
+.winner-crown-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 44;
+  pointer-events: none;
+  animation: crownFloat 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.88)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.82));
+}
+
+.toast-pop {
+  animation: toastIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dicePulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
+}
+
+@keyframes diceSpin {
+  0% { transform: rotate(0deg) scale(1.06); }
+  50% { transform: rotate(180deg) scale(1.12); }
+  100% { transform: rotate(360deg) scale(1.06); }
+}
+
+@keyframes pawnBounceGlow {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7)) drop-shadow(0 5px 8px rgba(0, 0, 0, 0.82));
+  }
+  50% {
+    transform: translate(-50%, -62%) scale(1.15);
+    filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.96)) drop-shadow(0 9px 14px rgba(0, 0, 0, 0.9));
+  }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes crownFloat {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -57%) scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-btn.active-dice,
+  .dice-btn.rolling,
+  .pawn-token.selectable,
+  .winner-crown-badge,
+  .toast-pop {
+    animation: none;
+  }
+}

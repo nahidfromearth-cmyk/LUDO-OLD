@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LUDO PREMIUM — লুডু প্রিমিয়াম</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #070b14;
+      --gold-hairline: rgba(251, 191, 36, 0.30);
+      --blue: #2563EB;
+      --emerald: #059669;
+      --amber: #D97706;
+      --rose: #DC2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(251, 191, 36, 0.13) 0%, transparent 44%),
+        radial-gradient(circle at 50% 28%, #15223e 0%, var(--bg-void) 76%);
+      color: #f8fafc;
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+    }
+
+    .board-frame {
+      aspect-ratio: 1 / 1;
+      width: min(92vw, calc(100dvh - 156px), 680px);
+      height: auto;
+      background: #0b1120;
+      border-radius: 18px;
+      box-shadow:
+        0 0 0 1px var(--gold-hairline),
+        0 26px 64px -14px rgba(0, 0, 0, 0.92),
+        0 0 52px rgba(217, 119, 6, 0.20);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .board-frame {
+        width: min(74vw, calc(100dvh - 130px), 700px);
+      }
+    }
+
+    .yard-glow-purple  { box-shadow: 0 0 24px rgba(37, 99, 235, 0.65), inset 0 0 14px rgba(37, 99, 235, 0.28); }
+    .yard-glow-emerald { box-shadow: 0 0 24px rgba(5, 150, 105, 0.65), inset 0 0 14px rgba(5, 150, 105, 0.28); }
+    .yard-glow-amber   { box-shadow: 0 0 26px rgba(217, 119, 6, 0.72), inset 0 0 14px rgba(217, 119, 6, 0.30); }
+    .yard-glow-rose    { box-shadow: 0 0 24px rgba(220, 38, 38, 0.65), inset 0 0 14px rgba(220, 38, 38, 0.28); }
+
+    .dice-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px;
+      gap: 2px;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+    }
+
+    @media (min-width: 768px) {
+      .dice-btn {
+        width: 64px;
+        height: 64px;
+        padding: 10px;
+        border-radius: 16px;
+      }
+    }
+
+    .dice-btn.active-dice {
+      transform: scale(1.08);
+      animation: dicePulse 1.3s infinite ease-in-out;
+    }
+
+    .dice-btn.rolling {
+      animation: diceSpin 0.36s linear infinite;
+    }
+
+    @keyframes dicePulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.26); }
+    }
+
+    @keyframes diceSpin {
+      0% { transform: rotate(0deg) scale(1.06); }
+      50% { transform: rotate(180deg) scale(1.14); }
+      100% { transform: rotate(360deg) scale(1.06); }
+    }
+
+    .dice-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      align-self: center;
+      justify-self: center;
+    }
+
+    .pawn-token {
+      transform: translate(-50%, -50%);
+      transition: transform 0.16s ease, filter 0.16s ease;
+      cursor: pointer;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.82));
+      will-change: left, top, transform, filter;
+    }
+
+    .pawn-token.selectable {
+      animation: pawnBounceGlow 0.9s infinite ease-in-out;
+      z-index: 45 !important;
+    }
+
+    .pawn-token.moving-glow {
+      filter: drop-shadow(0 0 16px rgba(254, 240, 138, 0.95)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.92));
+      z-index: 66 !important;
+    }
+
+    @keyframes pawnBounceGlow {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.72)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.85));
+      }
+      50% {
+        transform: translate(-50%, -62%) scale(1.16);
+        filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.98)) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.92));
+      }
+    }
+
+    .toast-pop {
+      animation: toastIn 0.22s ease-out;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .move-popover {
+      position: absolute;
+      z-index: 80;
+      max-width: calc(100% - 20px);
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(251, 191, 36, 0.82);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.90);
+      backdrop-filter: blur(12px);
+      writing-mode: horizontal-tb;
+      direction: ltr;
+      transform-origin: center center;
+    }
+
+    .move-popover.flipped-player {
+      transform: rotate(180deg);
+    }
+
+    .winner-crown-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 68;
+      pointer-events: none;
+      animation: crownFloat 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.9)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85));
+    }
+
+    .winner-crown-badge.rank-1 {
+      filter: drop-shadow(0 0 22px rgba(250, 204, 21, 1)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.9));
+    }
+
+    @keyframes crownFloat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -58%) scale(1.09); }
+    }
+
+    #boardFireworksCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 70;
+    }
+
+    #winFireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 48;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-4">
+  <canvas id="winFireworksCanvas" class="hidden"></canvas>
+
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-1.5 px-1.5 sm:px-2 py-1 z-30 min-w-0">
+    <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink">
+      <div class="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-red-600 p-[1.5px] shadow-md shadow-amber-950/60">
+        <div class="w-full h-full rounded-[10px] bg-[#090d16] flex items-center justify-center text-xs sm:text-sm font-bold text-amber-300">♛</div>
+      </div>
+      <span id="headerTitle" class="font-bold tracking-wider text-sm sm:text-lg bg-gradient-to-r from-amber-200 via-amber-400 to-slate-100 bg-clip-text text-transparent truncate">LUDO PREMIUM</span>
+      <span id="modeBadge" class="hidden text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-amber-400/35 text-amber-200 whitespace-nowrap shrink-0"></span>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div id="rollQueueBar" class="hidden items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-full px-2 py-0.5 sm:px-2.5 sm:py-1 shrink-0">
+        <span id="rollQueueLabel" class="text-[10px] sm:text-[11px] text-slate-400 mr-0.5">দান</span>
+        <div id="rollChips" class="flex items-center gap-1"></div>
+      </div>
+      <button id="musicToggle" title="Music / মিউজিক" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center text-amber-300 hover:bg-slate-800 transition">
+        <span id="musicIcon">🎵</span>
+      </button>
+      <button id="langToggle" title="Language / ভাষা" class="px-2 sm:px-2.5 h-8 sm:h-9 shrink-0 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center text-[11px] sm:text-xs font-bold text-amber-300 hover:bg-slate-800 transition">
+        EN
+      </button>
+      <button id="soundToggle" title="Sound / সাউন্ড" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-center text-slate-200 hover:bg-slate-800 transition">
+        <span id="soundIcon">🔊</span>
+      </button>
+      <button id="menuBtn" title="Mode / মোড" class="hidden px-2.5 sm:px-3 h-8 sm:h-9 shrink-0 rounded-xl bg-slate-900/90 border border-slate-700/80 text-[11px] sm:text-sm font-semibold text-slate-200 hover:bg-slate-800 transition whitespace-nowrap">
+        মোড
+      </button>
+    </div>
+  </header>
+
+  <div id="toast" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toastInner" class="toast-pop px-4 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/50 text-xs sm:text-sm font-semibold text-white shadow-2xl backdrop-blur-md"></div>
+  </div>
+
+  <main id="setupScreen" class="flex-1 w-full max-w-xl flex items-center justify-center px-3 z-20">
+    <div class="w-full rounded-3xl bg-[#0e1626]/92 border border-amber-400/25 p-5 sm:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.85)] backdrop-blur-xl space-y-5">
+      <div class="text-center space-y-1">
+        <h1 id="setupTitle" class="text-2xl sm:text-3xl font-bold tracking-wide bg-gradient-to-r from-amber-200 via-amber-400 to-orange-300 bg-clip-text text-transparent">LUDO PREMIUM</h1>
+        <p id="setupSubtitle" class="text-xs sm:text-sm text-slate-400">মোড নির্বাচন করুন</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="modeTeamBtn" class="mode-card p-3 rounded-2xl border-2 border-blue-500/80 bg-blue-500/10 text-left transition">
+          <div id="modeTeamLabel" class="font-bold text-xs sm:text-sm text-white">২×২ টিম</div>
+          <div class="flex items-center gap-1 mt-1 text-[10px] text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+            <span class="text-slate-500">vs</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span>
+          </div>
+        </button>
+
+        <button id="modeSoloBtn" class="mode-card p-3 rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 text-left transition">
+          <div id="modeSoloLabel" class="font-bold text-xs sm:text-sm text-white">১×১×১×১</div>
+          <div class="flex items-center gap-1 mt-1 text-[10px] text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span>
+          </div>
+        </button>
+
+        <button id="modeThreeBtn" class="mode-card p-3 rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 text-left transition">
+          <div id="modeThreeLabel" class="font-bold text-xs sm:text-sm text-white">১×১×১</div>
+          <div class="flex items-center gap-1 mt-1 text-[10px] text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+          </div>
+        </button>
+
+        <button id="modeTwoBtn" class="mode-card p-3 rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 text-left transition">
+          <div id="modeTwoLabel" class="font-bold text-xs sm:text-sm text-white">১×১</div>
+          <div class="flex items-center gap-1 mt-1 text-[10px] text-slate-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>
+            <span class="text-slate-500">vs</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+          </div>
+        </button>
+      </div>
+
+      <div id="seatsGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+      <button id="startGameBtn" class="w-full py-3.5 rounded-2xl font-bold text-base text-white bg-gradient-to-r from-blue-600 via-amber-500 to-red-600 hover:brightness-110 active:scale-[0.99] shadow-lg shadow-amber-950/50 transition">
+        শুরু করুন
+      </button>
+    </div>
+  </main>
+
+  <main id="gameScreen" class="hidden flex-1 w-full max-w-4xl flex-col items-center justify-center gap-2 z-10">
+    <div class="w-full max-w-[700px] flex items-center justify-between px-2">
+      <div id="diceSlot-purple" class="flex items-center gap-2"></div>
+      <div id="scorePill" class="px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-xs font-bold text-slate-200 flex items-center gap-3"></div>
+      <div id="diceSlot-amber" class="flex items-center gap-2"></div>
+    </div>
+
+    <div id="boardFrame" class="board-frame">
+      <svg id="boardSvg" viewBox="0 0 15 15" class="w-full h-full rounded-[18px] block"></svg>
+      <svg id="safeIconsSvg" viewBox="0 0 15 15" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+      <div id="yardsOverlay" class="absolute inset-0 pointer-events-none"></div>
+      <svg id="pairConnectorsSvg" viewBox="0 0 15 15" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+      <div id="piecesLayer" class="absolute inset-0 z-30"></div>
+      <div id="winnerCrownsLayer" class="absolute inset-0 pointer-events-none"></div>
+      <canvas id="boardFireworksCanvas"></canvas>
+      <div id="movePopover" class="move-popover hidden"></div>
+    </div>
+
+    <div class="w-full max-w-[700px] flex items-center justify-between px-2">
+      <div id="diceSlot-rose" class="flex items-center gap-2"></div>
+      <div id="turnIndicator" class="px-3.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs sm:text-sm font-bold text-white flex items-center gap-2"></div>
+      <div id="diceSlot-emerald" class="flex items-center gap-2"></div>
+    </div>
+  </main>
+
+  <div id="exitModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-3xl bg-[#111827] border border-slate-700 p-5 text-center space-y-4 shadow-2xl">
+      <h3 id="exitTitle" class="text-base font-bold text-white">আপনি কি সত্যিই লুডু গেম থেকে বের হতে চান?</h3>
+      <div class="flex gap-3">
+        <button id="exitConfirmBtn" class="flex-1 py-2.5 rounded-xl font-bold bg-red-600 hover:bg-red-500 text-white transition">হ্যাঁ</button>
+        <button id="exitCancelBtn" class="flex-1 py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">না</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      bn: {
+        title: 'LUDO PREMIUM', setupTitle: 'LUDO PREMIUM', setupSubtitle: 'মোড নির্বাচন করুন',
+        modeTeam: '২×২ টিম', modeSolo: '১×১×১×১', modeThree: '১×১×১', modeTwo: '১×১',
+        teamPrefix: 'টিম', soloLabel: 'একক', inactiveLabel: 'নিষ্ক্রিয়', bot: 'বট', human: 'মানুষ',
+        start: 'শুরু করুন', modeBtn: 'মোড', rollQueue: 'দান', pair: 'জোড়া', single: 'একক',
+        starBreak: 'স্টারে গিয়ে জোড়া ভেঙে গেছে!',
+        pairCaptureHome: 'জোড়া কেটে দিয়েছে ও হোমে পৌঁছেছে! বোনাস দান',
+        pairCapture: 'জোড়া কেটে দিয়েছে! বোনাস দান',
+        captureHome: 'হোমে পৌঁছেছে ও কাটা পড়েছে! বোনাস দান',
+        capture: 'কাটা পড়েছে! বোনাস দান',
+        singleOffTriple: 'একক গুটি কাটা পড়েছে, জোড়া অক্ষত! বোনাস দান',
+        twoStepPairCapture: '২ ধাপের একক গুটিতে জোড়া কাটা পড়েছে! বোনাস দান',
+        lastPairCaptured: 'শেষে আসা জোড়া কাটা পড়েছে! বোনাস দান',
+        pairPenaltyCapture: 'জোড় দান না পাওয়ায় বিপক্ষের জোড়া কাটা পড়েছে! (বোনাস নেই)',
+        pairNoCapture: 'জোড়া গুটি সিঙ্গেল গুটির ওপর বসেছে (কাটা যাবে না)',
+        homeBonus: 'হোমে পৌঁছেছে! বোনাস দান',
+        allHome: (name, rankText) => rankText ? `✨ ${name} ${rankText} স্থান অধিকার করেছে!` : `✨ ${name}-এর ৪টি গুটিই হোমে পৌঁছেছে!`,
+        rankOrdinal: (r) => r === 1 ? '১ম' : r === 2 ? '২য়' : '৩য়',
+        twoHand: (a, b) => `দুই হাত! ${a}-এর ডাইস এখন ${b}-এর`,
+        nextInvalidCancel: 'পরের চাল কাজে লাগানো যাচ্ছে না — দান বাতিল!',
+        crownWinner: (label) => `♛ ${label} — ঘরে ক্রাউন শো করছে!`,
+        foulSix: 'টানা ৩টি ৬ — ফাউল!',
+        sixNoMoveCancel: '৬-এর পর কোনো চাল নেই — ৬ বাতিল!',
+        sixBonus: '৬! আরেকটি দান',
+        oddPairInvalid: 'শুধু জোড়া আছে — বেজোড় চাল অবৈধ',
+        noMove: 'কোনো চাল নেই',
+        exitTitle: 'আপনি কি সত্যিই লুডু গেম থেকে বের হতে চান?',
+        yes: 'হ্যাঁ', no: 'না',
+        backAgain: 'বের হতে চাইলে ব্যাক বাটনে আরও একবার চাপুন',
+        musicOn: 'ব্যাকগ্রাউন্ড মিউজিক চালু', musicOff: 'ব্যাকগ্রাউন্ড মিউজিক বন্ধ',
+        colors: { purple: 'গাঢ় নীল', amber: 'গাঢ় হলুদ', emerald: 'গাঢ় সবুজ', rose: 'গাঢ় লাল' }
+      },
+      en: {
+        title: 'LUDO PREMIUM', setupTitle: 'LUDO PREMIUM', setupSubtitle: 'Select Mode',
+        modeTeam: '2×2 Team', modeSolo: '1×1×1×1', modeThree: '1×1×1', modeTwo: '1×1',
+        teamPrefix: 'Team', soloLabel: 'Solo', inactiveLabel: 'Inactive', bot: 'Bot', human: 'Human',
+        start: 'Start Game', modeBtn: 'Mode', rollQueue: 'Rolls', pair: 'Pair', single: 'Single',
+        starBreak: 'Pair split on star square!',
+        pairCaptureHome: 'Pair captured & reached home! Bonus roll',
+        pairCapture: 'Pair captured! Bonus roll',
+        captureHome: 'Reached home & captured! Bonus roll',
+        capture: 'Captured! Bonus roll',
+        singleOffTriple: 'Single pawn captured, pair intact! Bonus roll',
+        twoStepPairCapture: 'Pair captured by 2-step singles! Bonus roll',
+        lastPairCaptured: 'Latest pair captured! Bonus roll',
+        pairPenaltyCapture: 'No even roll — opponent pair captured! (No bonus)',
+        pairNoCapture: 'Pair landed on single pawn (no capture)',
+        homeBonus: 'Reached home! Bonus roll',
+        allHome: (name, rankText) => rankText ? `✨ ${name} finished ${rankText}!` : `✨ All 4 ${name} pawns reached home!`,
+        rankOrdinal: (r) => r === 1 ? '1st' : r === 2 ? '2nd' : '3rd',
+        twoHand: (a, b) => `Two-hand! ${a}'s dice now plays ${b}`,
+        nextInvalidCancel: 'Next roll unusable — rolls cancelled!',
+        crownWinner: (label) => `♛ ${label} — Crown claimed!`,
+        foulSix: 'Three 6s in a row — Foul!',
+        sixNoMoveCancel: 'No move after 6 — 6 cancelled!',
+        sixBonus: '6! Bonus roll',
+        oddPairInvalid: 'Only pairs remain — odd roll invalid',
+        noMove: 'No valid moves',
+        exitTitle: 'Are you sure you want to exit Ludo?',
+        yes: 'Yes', no: 'No',
+        backAgain: 'Press Back once more to exit',
+        musicOn: 'Background music ON', musicOff: 'Background music OFF',
+        colors: { purple: 'Deep Blue', amber: 'Deep Yellow', emerald: 'Deep Green', rose: 'Deep Red' }
+      }
+    };
+
+    const COLORS = ['purple', 'amber', 'emerald', 'rose'];
+    const MODE_ACTIVE_COLORS = {
+      team:  ['purple', 'amber', 'emerald', 'rose'],
+      solo:  ['purple', 'amber', 'emerald', 'rose'],
+      three: ['purple', 'amber', 'emerald'],
+      two:   ['purple', 'emerald']
+    };
+
+    const COLOR_META = {
+      purple:  { name: 'গাঢ় নীল',   hex: '#2563EB', dark: '#1e3a8a', block: '#1d4ed8', blockEdge: '#0f172a', team: 'A', partner: 'emerald', yard: [0, 0], startIdx: 0,  topSide: true },
+      amber:   { name: 'গাঢ় হলুদ', hex: '#D97706', dark: '#78350f', block: '#b45309', blockEdge: '#451a03', team: 'B', partner: 'rose',    yard: [0, 9], startIdx: 13, topSide: true },
+      emerald: { name: 'গাঢ় সবুজ', hex: '#059669', dark: '#064e3b', block: '#047857', blockEdge: '#022c22', team: 'A', partner: 'purple',  yard: [9, 9], startIdx: 26, topSide: false },
+      rose:    { name: 'গাঢ় লাল',   hex: '#DC2626', dark: '#7f1d1d', block: '#b91c1c', blockEdge: '#450a0a', team: 'B', partner: 'amber',   yard: [9, 0], startIdx: 39, topSide: false }
+    };
+
+    const MAIN_TRACK = [
+      [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+      [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+      [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+      [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+    ];
+
+    const HOME_LANES = {
+      purple:  [[7,1],[7,2],[7,3],[7,4],[7,5]],
+      amber:   [[1,7],[2,7],[3,7],[4,7],[5,7]],
+      emerald: [[7,13],[7,12],[7,11],[7,10],[7,9]],
+      rose:    [[13,7],[12,7],[11,7],[10,7],[9,7]]
+    };
+
+    const HOME_FINISH_OFFSETS = {
+      purple:  [[7.25, 6.45], [7.75, 6.45], [7.25, 6.95], [7.75, 6.95]],
+      amber:   [[6.45, 7.25], [6.45, 7.75], [6.95, 7.25], [6.95, 7.75]],
+      emerald: [[7.25, 8.05], [7.75, 8.05], [7.25, 8.55], [7.75, 8.55]],
+      rose:    [[8.05, 7.25], [8.05, 7.75], [8.55, 7.25], [8.55, 7.75]]
+    };
+
+    const YARD_OFFSETS = [[1.95, 1.95], [1.95, 4.05], [4.05, 1.95], [4.05, 4.05]];
+    const SAFE_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+    const DICE_DOTS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+    const AudioFX = (() => {
+      const AUDIO_GAIN = 4.0, MUSIC_GAIN_BASE = 1.0;
+      let ctx = null, compressor = null, masterGain = null, musicGain = null;
+      let enabled = true, musicEnabled = true, musicTimer = null, stepIdx = 0, inLobby = true;
+      const MELODY_NOTES = [523.25,659.25,783.99,659.25,587.33,783.99,880.00,783.99,659.25,783.99,1046.50,880.00,783.99,659.25,587.33,659.25];
+      const BASS_NOTES = [130.81,130.81,196.00,130.81,146.83,146.83,196.00,146.83,164.81,164.81,220.00,164.81,196.00,196.00,146.83,196.00];
+
+      function ensure() {
+        if (!enabled) return null;
+        try {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              ctx = new AC();
+              compressor = ctx.createDynamicsCompressor();
+              compressor.threshold.value = -10; compressor.knee.value = 18; compressor.ratio.value = 8;
+              masterGain = ctx.createGain(); masterGain.gain.value = AUDIO_GAIN;
+              musicGain = ctx.createGain(); musicGain.gain.value = (musicEnabled && inLobby) ? MUSIC_GAIN_BASE : 0.0001;
+              masterGain.connect(compressor); musicGain.connect(compressor); compressor.connect(ctx.destination);
+            }
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume().then(() => { if (musicEnabled && enabled && inLobby) startMusicLoop(); }).catch(() => {});
+          return ctx;
+        } catch (_) { return null; }
+      }
+      function syncMusicGain() {
+        if (!musicGain || !ctx) return;
+        musicGain.gain.setTargetAtTime((enabled && musicEnabled && inLobby) ? MUSIC_GAIN_BASE : 0.0001, ctx.currentTime, 0.08);
+      }
+      function clampVol(vol) { return Math.min(1, Math.max(0.0001, vol * AUDIO_GAIN)); }
+      function playMusicStep() {
+        if (!enabled || !musicEnabled || !inLobby || !ctx || !musicGain || ctx.state !== 'running') return;
+        try {
+          const i = stepIdx % MELODY_NOTES.length; stepIdx++; const now = ctx.currentTime;
+          const lead = ctx.createOscillator(), lg = ctx.createGain();
+          lead.type = 'triangle'; lead.frequency.setValueAtTime(MELODY_NOTES[i], now);
+          lg.gain.setValueAtTime(0.0001, now); lg.gain.linearRampToValueAtTime(0.55, now + 0.018); lg.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+          lead.connect(lg); lg.connect(musicGain); lead.start(now); lead.stop(now + 0.28);
+          const bass = ctx.createOscillator(), bg = ctx.createGain();
+          bass.type = 'sine'; bass.frequency.setValueAtTime(BASS_NOTES[i], now);
+          bg.gain.setValueAtTime(0.0001, now); bg.gain.linearRampToValueAtTime(0.65, now + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+          bass.connect(bg); bg.connect(musicGain); bass.start(now); bass.stop(now + 0.32);
+        } catch (_) {}
+      }
+      function startMusicLoop() { if (!inLobby || !enabled || !musicEnabled || musicTimer) return; syncMusicGain(); musicTimer = setInterval(playMusicStep, 260); playMusicStep(); }
+      function stopMusicLoop() { clearInterval(musicTimer); musicTimer = null; syncMusicGain(); }
+      function tone(freq, dur, type = 'sine', vol = 0.16, delay = 0) {
+        const c = ensure(); if (!c || !masterGain) return;
+        try { const t = c.currentTime + delay, osc = c.createOscillator(), gain = c.createGain(); osc.type = type; osc.frequency.setValueAtTime(freq, t); gain.gain.setValueAtTime(clampVol(vol), t); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur); osc.connect(gain); gain.connect(masterGain); osc.start(t); osc.stop(t + dur); } catch (_) {}
+      }
+      function slide(startFreq, endFreq, dur, type = 'triangle', vol = 0.14, delay = 0) {
+        const c = ensure(); if (!c || !masterGain) return;
+        try { const t = c.currentTime + delay, osc = c.createOscillator(), gain = c.createGain(); osc.type = type; osc.frequency.setValueAtTime(startFreq, t); osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur); gain.gain.setValueAtTime(clampVol(vol), t); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur); osc.connect(gain); gain.connect(masterGain); osc.start(t); osc.stop(t + dur); } catch (_) {}
+      }
+      function noiseBurst(dur, filterFreq = 1600, vol = 0.22, delay = 0) {
+        const c = ensure(); if (!c || !masterGain) return;
+        try { const len = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+          const src = c.createBufferSource(); src.buffer = buf; const filter = c.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(filterFreq, c.currentTime + delay);
+          const gain = c.createGain(), t = c.currentTime + delay; gain.gain.setValueAtTime(clampVol(vol), t); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(filter); filter.connect(gain); gain.connect(masterGain); src.start(t); src.stop(t + dur); } catch (_) {}
+      }
+      return {
+        toggle() { enabled = !enabled; if (!enabled) stopMusicLoop(); else { ensure(); if (musicEnabled && inLobby) startMusicLoop(); else syncMusicGain(); } return enabled; },
+        toggleMusic() { musicEnabled = !musicEnabled; ensure(); syncMusicGain(); if (musicEnabled && enabled && inLobby) startMusicLoop(); else stopMusicLoop(); return musicEnabled; },
+        setLobbyMusic(active) { inLobby = Boolean(active); if (inLobby) { ensure(); syncMusicGain(); if (musicEnabled && enabled) startMusicLoop(); } else stopMusicLoop(); },
+        isMusicOn() { return musicEnabled && enabled; },
+        unlockMusic() { if (enabled && musicEnabled && inLobby) { ensure(); startMusicLoop(); } },
+        dice() { tone(260, 0.06, 'triangle', 0.14); tone(340, 0.06, 'triangle', 0.10, 0.05); },
+        hop() { tone(520, 0.07, 'sine', 0.12); },
+        exit() { tone(440, 0.1, 'triangle', 0.16); tone(660, 0.14, 'triangle', 0.16, 0.08); },
+        capture() { tone(220, 0.12, 'sawtooth', 0.18); tone(150, 0.2, 'square', 0.14, 0.09); },
+        captureGlide() { slide(640, 190, 0.42, 'sine', 0.12); noiseBurst(0.24, 900, 0.06, 0.05); },
+        capturePlop() { slide(420, 140, 0.22, 'triangle', 0.15); },
+        home() { tone(587, 0.1, 'triangle', 0.16); tone(880, 0.18, 'sine', 0.18, 0.09); },
+        foul() { tone(180, 0.22, 'sawtooth', 0.16); },
+        win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'triangle', 0.20, i * 0.11)); },
+        fireworkLaunch(delay = 0) { slide(280, 1150, 0.28, 'sine', 0.12, delay); },
+        fireworkBurst(delay = 0) { tone(120, 0.22, 'sine', 0.24, delay); noiseBurst(0.32, 3400, 0.14, delay + 0.04); }
+      };
+    })();
+
+    const state = {
+      lang: 'bn', mode: 'team',
+      seats: { purple: { isBot: false }, amber: { isBot: true }, emerald: { isBot: true }, rose: { isBot: true } },
+      pieces: [], turnIdx: 0, rollQueue: [], consecutiveSixes: 0, tripleSixSequence: [],
+      phase: 'ROLL', rollingColor: null, displayDice: { purple: 6, amber: 6, emerald: 6, rose: 6 },
+      selectedRollIdx: 0, validMoves: [], popoverPieceId: null, winnerColors: [], finishOrder: [], finishRanks: {},
+      botTimer: null, botWatchdog: null, gameSession: 0, animCoords: {},
+      stackedOnPairKeys: {}, announcedTwoHand: { A: false, B: false }, celebratedColors: {},
+      moveCounter: 0, arrivalSeq: {}, singleArrivalsBySquare: {}, pairStackOrderBySquare: {}
+    };
+
+    function t() { return I18N[state.lang] || I18N.bn; }
+    function colorName(c) { return (t().colors && t().colors[c]) || COLOR_META[c].name; }
+    function getActiveColors() { return MODE_ACTIVE_COLORS[state.mode] || COLORS; }
+    function isColorActive(color) { return getActiveColors().includes(color); }
+    function isSoloMode() { return state.mode !== 'team'; }
+    function teamOf(color) { return isSoloMode() ? color : COLOR_META[color].team; }
+    function areSameTeam(c1, c2) { return c1 === c2 || (!isSoloMode() && COLOR_META[c1].team === COLOR_META[c2].team); }
+    function isColorFinished(color) { const pcs = state.pieces.filter(p => p.color === color); return pcs.length === 4 && pcs.every(p => p.step === 56); }
+    function getPartnerColor(color) { return COLOR_META[color].partner; }
+    function getEffectiveController(diceColor) {
+      if (state.mode !== 'team') return diceColor;
+      const partner = getPartnerColor(diceColor);
+      return (isColorFinished(diceColor) && !isColorFinished(partner)) ? partner : diceColor;
+    }
+    function getMainIndex(piece) { return (piece.step < 0 || piece.step > 50) ? null : (COLOR_META[piece.color].startIdx + piece.step) % 52; }
+    function getPiecesAtMainIdx(mainIdx) { return state.pieces.filter(p => getMainIndex(p) === mainIdx); }
+    function isPairMainIndex(mainIdx) { return mainIdx !== null && mainIdx !== undefined && !SAFE_INDICES.has(mainIdx); }
+
+    function fairDiceRoll() {
+      try {
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          const arr = new Uint32Array(1), limit = Math.floor(0x100000000 / 6) * 6;
+          let v = 0; do { window.crypto.getRandomValues(arr); v = arr[0]; } while (v >= limit);
+          return (v % 6) + 1;
+        }
+      } catch (_) {}
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function shouldBoostSix(color) { return state.pieces.filter(p => p.color === color && p.step === -1).length >= 3; }
+    function weightedDiceRoll(boostSix = false, sixWeight = 0.28) {
+      return boostSix ? (Math.random() < sixWeight ? 6 : Math.floor(Math.random() * 5) + 1) : fairDiceRoll();
+    }
+
+    function analyzeSquareGroups(mainIdx, pawns) {
+      const sameColorPairs = [], byColor = {};
+      pawns.forEach(p => (byColor[p.color] = byColor[p.color] || []).push(p));
+      const leftoverSingles = [];
+      Object.entries(byColor).forEach(([color, list]) => {
+        const sorted = list.slice().sort((a, b) => (state.arrivalSeq[a.id] || 0) - (state.arrivalSeq[b.id] || 0));
+        while (sorted.length >= 2) {
+          const p1 = sorted.shift(), p2 = sorted.shift();
+          sameColorPairs.push({ type: 'pair', color, team: teamOf(color), pieces: [p1, p2], seq: Math.max(state.arrivalSeq[p1.id] || 0, state.arrivalSeq[p2.id] || 0) });
+        }
+        if (sorted.length === 1) leftoverSingles.push(sorted[0]);
+      });
+      const teamPairs = [];
+      if (!isSoloMode()) {
+        const byTeamSingles = {};
+        leftoverSingles.forEach(p => (byTeamSingles[teamOf(p.color)] = byTeamSingles[teamOf(p.color)] || []).push(p));
+        Object.entries(byTeamSingles).forEach(([tm, list]) => {
+          if (list.length >= 2 && new Set(list.map(p => p.color)).size >= 2) {
+            teamPairs.push({ type: 'dual-pair', team: tm, colors: [...new Set(list.map(p => p.color))], pieces: list.slice(0, 2), seq: Math.max(...list.slice(0, 2).map(p => state.arrivalSeq[p.id] || 0)) });
+          }
+        });
+      }
+      return { sameColorPairs, teamPairs, leftoverSingles, byColor };
+    }
+
+    function recordArrival(pieces, mainIdx) {
+      if (mainIdx === null || SAFE_INDICES.has(mainIdx)) return;
+      state.moveCounter += 1;
+      const seq = state.moveCounter;
+      pieces.forEach(p => { state.arrivalSeq[p.id] = seq; });
+      const list = (state.singleArrivalsBySquare[mainIdx] = state.singleArrivalsBySquare[mainIdx] || []);
+      pieces.forEach(p => { if (!list.some(x => x.pieceId === p.id)) list.push({ pieceId: p.id, color: p.color, team: teamOf(p.color), seq }); });
+      const atSq = getPiecesAtMainIdx(mainIdx).filter(p => p.step >= 0 && p.step <= 50);
+      const info = analyzeSquareGroups(mainIdx, atSq);
+      const stackArr = (state.pairStackOrderBySquare[mainIdx] = state.pairStackOrderBySquare[mainIdx] || []);
+      info.sameColorPairs.forEach(pair => {
+        const key = pair.pieces.map(x => x.id).sort((a, b) => a - b).join('-');
+        const existing = stackArr.find(x => x.key === key);
+        if (existing) existing.seq = Math.max(existing.seq, pair.seq);
+        else stackArr.push({ key, color: pair.color, team: pair.team, pieceIds: pair.pieces.map(x => x.id), seq: pair.seq });
+      });
+    }
+
+    function cleanupSquareTracking(mainIdx) {
+      if (mainIdx === null) return;
+      const alive = getPiecesAtMainIdx(mainIdx).filter(p => p.step >= 0 && p.step <= 50);
+      const aliveIds = new Set(alive.map(p => p.id));
+      state.singleArrivalsBySquare[mainIdx] = (state.singleArrivalsBySquare[mainIdx] || []).filter(x => aliveIds.has(x.pieceId));
+      const byColor = {};
+      alive.forEach(p => (byColor[p.color] = (byColor[p.color] || 0) + 1));
+      state.pairStackOrderBySquare[mainIdx] = (state.pairStackOrderBySquare[mainIdx] || []).filter(item => item.pieceIds.every(id => aliveIds.has(id)) && byColor[item.color] >= 2);
+    }
+
+    function getOpponentPairSignatureAt(mainIdx, actorColor) {
+      if (mainIdx === null || SAFE_INDICES.has(mainIdx)) return null;
+      const opps = getPiecesAtMainIdx(mainIdx).filter(p => !areSameTeam(p.color, actorColor));
+      const info = analyzeSquareGroups(mainIdx, opps);
+      if (!info.sameColorPairs.length && !info.teamPairs.length) return null;
+      return `${mainIdx}:${opps.map(p => p.id).sort((a, b) => a - b).join(',')}`;
+    }
+
+    function hasStackedOnOpponentPair(pieceId, sig) { return Boolean(sig) && state.stackedOnPairKeys[pieceId] === sig; }
+
+    function checkSingleStepRule(piece, steps, color, isPairMove = false) {
+      const startStep = piece.step, targetStep = startStep + steps;
+      if (targetStep > 56) return false;
+      const meta = COLOR_META[color];
+      if (startStep === -1) return getOpponentPairSignatureAt(meta.startIdx, color) === null;
+      if (isPairMove) return true;
+      const currentMain = getMainIndex(piece);
+      const maxMainStep = Math.min(targetStep - 1, 50);
+      for (let s = startStep + 1; s <= maxMainStep; s++) {
+        if (s < 0) continue;
+        const m = (meta.startIdx + s) % 52;
+        if (currentMain !== null && m === currentMain) continue;
+        const sig = getOpponentPairSignatureAt(m, color);
+        if (sig && !hasStackedOnOpponentPair(piece.id, sig)) return false;
+      }
+      return true;
+    }
+
+    function hasOnlyPairedPawns(color) {
+      const active = state.pieces.filter(p => p.color === color && p.step < 56);
+      if (active.length < 2 || active.some(p => p.step < 0 || p.step > 50)) return false;
+      const buckets = {};
+      for (const p of active) {
+        const m = getMainIndex(p);
+        if (!isPairMainIndex(m)) return false;
+        buckets[`${p.step}-${m}`] = (buckets[`${p.step}-${m}`] || 0) + 1;
+      }
+      return Object.values(buckets).every(cnt => cnt >= 2);
+    }
+
+    function getSameColorTriplePawnsAt(mainIdx, color) {
+      if (mainIdx === null || mainIdx === undefined) return [];
+      const list = state.pieces.filter(p => p.color === color && p.step >= 0 && p.step <= 50 && getMainIndex(p) === mainIdx);
+      if (list.length < 3) return [];
+      const byStep = {};
+      list.forEach(p => (byStep[p.step] = byStep[p.step] || []).push(p));
+      const matched = Object.values(byStep).find(grp => grp.length >= 3);
+      return matched || list;
+    }
+
+    function computeValidMoves() {
+      const color = getEffectiveController(COLORS[state.turnIdx]), moves = [];
+      if (state.rollQueue.length === 0) { state.validMoves = []; return; }
+      const meta = COLOR_META[color];
+      const myPieces = state.pieces.filter(p => p.color === color && p.step < 56);
+      const onlyPairs = hasOnlyPairedPawns(color);
+      const hasOutsideActivePawn = myPieces.some(p => p.step >= 0 && p.step < 56);
+      const hasPawnOnSafeSquare = myPieces.some(p => p.step === 0 || (getMainIndex(p) !== null && SAFE_INDICES.has(getMainIndex(p))));
+      if (state.selectedRollIdx < 0 || state.selectedRollIdx >= state.rollQueue.length) state.selectedRollIdx = 0;
+      const isDoubleSixExit = state.rollQueue.filter(r => r === 6).length >= 2;
+
+      state.rollQueue.forEach((roll, rollIdx) => {
+        const isOddRoll = roll % 2 !== 0;
+
+        if (!(onlyPairs && isOddRoll)) {
+          myPieces.forEach(p => {
+            if (p.step === -1) {
+              if (roll === 6 && checkSingleStepRule(p, 6, color)) {
+                if (!hasOutsideActivePawn && hasPawnOnSafeSquare) return;
+                moves.push({ type: 'single', pieceIds: [p.id], rollIdx, roll, targetStep: 0, targetMain: meta.startIdx, yardExit: true, doubleSixExit: isDoubleSixExit });
+              }
+              return;
+            }
+            const nextStep = p.step + roll;
+            if (nextStep > 56 || !checkSingleStepRule(p, roll, color)) return;
+            const targetMain = nextStep <= 50 ? (meta.startIdx + nextStep) % 52 : null;
+            const pMain = getMainIndex(p);
+            const sameCellCount = pMain !== null ? myPieces.filter(x => x.step >= 0 && x.step <= 50 && getMainIndex(x) === pMain).length : 0;
+            const onStar = pMain !== null && SAFE_INDICES.has(pMain);
+
+            if (sameCellCount >= 4) return;
+            const hasOpponentDualPairHere = pMain !== null && !onStar && getOpponentPairSignatureAt(pMain, color) !== null;
+            if (sameCellCount === 2 && !onStar && !hasOpponentDualPairHere) return;
+            moves.push({ type: 'single', pieceIds: [p.id], rollIdx, roll, targetStep: nextStep, targetMain, isFromTriple: sameCellCount === 3, tripleMain: sameCellCount === 3 ? pMain : null });
+          });
+        }
+
+        if (!isOddRoll) {
+          const hopCount = roll / 2, groups = {};
+          myPieces.filter(p => p.step >= 0 && p.step <= 50).forEach(p => {
+            const m = getMainIndex(p);
+            if (m !== null) (groups[m] = groups[m] || []).push(p);
+          });
+          Object.entries(groups).forEach(([mKey, grp]) => {
+            const mNum = Number(mKey), isFromStar = SAFE_INDICES.has(mNum);
+            const sorted = grp.slice().sort((a, b) => (state.arrivalSeq[a.id] || 0) - (state.arrivalSeq[b.id] || 0));
+            const seenPairRoll = new Set();
+            for (let i = 0; i < sorted.length; i++) {
+              for (let j = i + 1; j < sorted.length; j++) {
+                const p1 = sorted[i], p2 = sorted[j];
+                if (p1.color !== p2.color) continue;
+                const dedupKey = `${mNum}:${p1.color}:${roll}`;
+                if (seenPairRoll.has(dedupKey)) continue;
+                const n1 = p1.step + hopCount, n2 = p2.step + hopCount;
+                if (n1 > 56 || n2 > 56 || !checkSingleStepRule(p1, hopCount, color, true) || !checkSingleStepRule(p2, hopCount, color, true)) continue;
+                seenPairRoll.add(dedupKey);
+                const m1 = n1 <= 50 ? (meta.startIdx + n1) % 52 : null;
+                const m2 = n2 <= 50 ? (meta.startIdx + n2) % 52 : null;
+                moves.push({ type: 'pair', pairLabel: t().pair, fromStar: isFromStar, pieceIds: [p1.id, p2.id], rollIdx, roll, hopCount, targetSteps: [n1, n2], targetStep: Math.max(n1, n2), targetMain: (m1 !== null && m1 === m2) ? m1 : null, tripleMain: grp.length >= 3 ? mNum : null });
+              }
+            }
+          });
+        }
+      });
+      state.validMoves = moves;
+    }
+
+    function hasSingleUnambiguousMove() {
+      if (!state.validMoves.length) return false;
+      const hasTripleEvenChoice = state.validMoves.some(m => m.tripleMain !== null && m.tripleMain !== undefined && m.roll % 2 === 0);
+      if (hasTripleEvenChoice) return false;
+      if (state.validMoves.length === 1) return true;
+      const first = state.validMoves[0];
+      const firstKey = `${first.type}:${first.pieceIds.slice().sort().join(',')}:${first.targetStep}`;
+      return state.validMoves.every(m => `${m.type}:${m.pieceIds.slice().sort().join(',')}:${m.targetStep}` === firstKey);
+    }
+
+    function pawnSvg(color, isPairBadge = false) {
+      const meta = COLOR_META[color];
+      return `
+        <svg viewBox="0 0 36 36" class="w-full h-full overflow-visible">
+          <ellipse cx="18" cy="31.5" rx="11.5" ry="2.6" fill="rgba(0,0,0,0.62)"/>
+          <circle cx="18" cy="18.2" r="12.2" fill="${meta.dark}" stroke="#f8fafc" stroke-width="1.5"/>
+          <circle cx="18" cy="17.4" r="10.4" fill="${meta.hex}" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>
+          <circle cx="18" cy="17.4" r="5.2" fill="${meta.blockEdge}" stroke="rgba(255,255,255,0.55)" stroke-width="1.1"/>
+          <ellipse cx="14.5" cy="12.4" rx="4.2" ry="1.8" transform="rotate(-24 14.5 12.4)" fill="#ffffff" opacity="0.55"/>
+          ${isPairBadge ? `<circle cx="29" cy="8" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>` : ''}
+        </svg>`;
+    }
+
+    function renderPieces() {
+      const layer = document.getElementById('piecesLayer'), connSvg = document.getElementById('pairConnectorsSvg');
+      layer.innerHTML = ''; connSvg.innerHTML = '';
+      const activeSet = new Set(getActiveColors());
+      const selectablePieceIds = new Set();
+      if (state.phase === 'SELECT') {
+        state.validMoves.forEach(m => {
+          m.pieceIds.forEach(id => selectablePieceIds.add(id));
+          if (m.tripleMain !== null && m.tripleMain !== undefined) {
+            const ctrlColor = getEffectiveController(COLORS[state.turnIdx]);
+            getSameColorTriplePawnsAt(m.tripleMain, ctrlColor).forEach(tp => selectablePieceIds.add(tp.id));
+          }
+        });
+      }
+
+      const buckets = {}, renderedPoints = [];
+      state.pieces.filter(p => activeSet.has(p.color)).forEach(p => {
+        const anim = state.animCoords[p.id], [r, c] = getPieceCoord(p);
+        const key = anim ? `anim-${p.id}` : `${r.toFixed(2)},${c.toFixed(2)}`;
+        (buckets[key] = buckets[key] || []).push({ p, r, c });
+      });
+
+      const spreads = [[0, 0], [-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]];
+      Object.values(buckets).forEach(group => {
+        group.forEach(({ p, r, c }, idx) => {
+          const isInYard = p.step === -1, anim = state.animCoords[p.id];
+          const [sr, sc] = (!isInYard && !anim && group.length > 1) ? spreads[idx % spreads.length] : [0, 0];
+          const meta = COLOR_META[p.color];
+          const rawR = (anim ? anim.r : r) + sr, rawC = (anim ? anim.c : c) + sc;
+          const drawR = (isInYard && !anim) ? Math.min(meta.yard[0] + 5.15, Math.max(meta.yard[0] + 0.85, rawR)) : rawR;
+          const drawC = (isInYard && !anim) ? Math.min(meta.yard[1] + 5.15, Math.max(meta.yard[1] + 0.85, rawC)) : rawC;
+          const lift = anim ? anim.lift : 0, pMain = getMainIndex(p);
+          const sameCellCount = isPairMainIndex(pMain) ? group.filter(g => g.p.color === p.color && g.p.step >= 0 && g.p.step <= 50 && getMainIndex(g.p) === pMain).length : 0;
+          const isPair = sameCellCount >= 2, isSel = selectablePieceIds.has(p.id);
+
+          const btn = document.createElement('button');
+          btn.className = `pawn-token absolute w-[6.6%] h-[6.6%] flex items-center justify-center ${isSel ? 'selectable' : ''} ${anim ? 'moving-glow' : ''}`;
+          btn.style.left = `${(drawC / 15) * 100}%`; btn.style.top = `${(drawR / 15) * 100}%`;
+          btn.style.zIndex = anim ? 66 : (isSel ? 45 : (p.step === 56 ? 32 : 25 + idx));
+          if (anim) btn.style.transform = `translate(-50%, ${-50 - lift * 22}%) scale(${(1.12 + lift * 0.25).toFixed(3)})`;
+          btn.innerHTML = pawnSvg(p.color, isPair);
+          if (isSel) btn.addEventListener('click', (e) => { e.stopPropagation(); handlePieceClick(p.id, drawC, drawR); });
+          layer.appendChild(btn);
+          if (isPair) renderedPoints.push({ color: p.color, key: `${p.step}-${pMain}`, x: drawC, y: drawR });
+        });
+      });
+
+      const ns = 'http://www.w3.org/2000/svg', byGroup = {};
+      renderedPoints.forEach(pt => ((byGroup[`${pt.color}-${pt.key}`] = byGroup[`${pt.color}-${pt.key}`] || [])).push(pt));
+      Object.values(byGroup).forEach(pts => {
+        if (pts.length >= 2) {
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', pts[0].x); line.setAttribute('y1', pts[0].y); line.setAttribute('x2', pts[1].x); line.setAttribute('y2', pts[1].y);
+          line.setAttribute('stroke', COLOR_META[pts[0].color].hex); line.setAttribute('stroke-width', '0.16'); line.setAttribute('stroke-linecap', 'round');
+          connSvg.appendChild(line);
+        }
+      });
+    }
+
+    function openMovePopover(pieceId, moves, boardC, boardR) {
+      const pop = document.getElementById('movePopover'), frame = document.getElementById('boardFrame');
+      if (!pop || !frame) return;
+      const d = t(), ctrlColor = getEffectiveController(COLORS[state.turnIdx]);
+      const isTopPlayer = Boolean(COLOR_META[ctrlColor] && COLOR_META[ctrlColor].topSide);
+      state.popoverPieceId = pieceId;
+      const ordered = moves.slice().sort((a, b) => (a.type !== b.type ? (a.type === 'pair' ? -1 : 1) : (b.roll - a.roll || a.rollIdx - b.rollIdx)));
+
+      pop.innerHTML = ordered.map((m, idx) => {
+        const starTag = m.fromStar ? '★ ' : '';
+        const label = m.type === 'pair' ? `${starTag}${d.pair} ${m.roll}` : `${starTag}${m.roll}`;
+        return `<button data-midx="${idx}" class="pop-opt px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-500/20 hover:bg-amber-500 text-amber-100 hover:text-slate-950 border border-amber-400/60 transition whitespace-nowrap">${label}</button>`;
+      }).join('') + `<button id="popClose" class="px-1.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white">✕</button>`;
+
+      pop.classList.toggle('flipped-player', isTopPlayer);
+      pop.style.left = '10px'; pop.style.top = '10px'; pop.classList.remove('hidden');
+
+      const frameRect = frame.getBoundingClientRect(), popRect = pop.getBoundingClientRect();
+      const popW = Math.min(frameRect.width - 20, popRect.width || 160), popH = Math.min(frameRect.height - 20, popRect.height || 40), pad = 10;
+      const anchorX = (boardC / 15) * frameRect.width, anchorY = (boardR / 15) * frameRect.height;
+      let leftPx = anchorX - popW / 2, topPx = isTopPlayer ? (anchorY + 26) : (anchorY - popH - 24);
+      if (topPx < pad) topPx = anchorY + 26;
+      if (topPx + popH > frameRect.height - pad) topPx = anchorY - popH - 24;
+      leftPx = Math.min(Math.max(pad, frameRect.width - popW - pad), Math.max(pad, leftPx));
+      topPx = Math.min(Math.max(pad, frameRect.height - popH - pad), Math.max(pad, topPx));
+      pop.style.left = `${leftPx}px`; pop.style.top = `${topPx}px`;
+
+      pop.querySelectorAll('.pop-opt').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const chosen = ordered[Number(btn.dataset.midx)]; hideMovePopover(); executeMove(chosen); }));
+      document.getElementById('popClose').addEventListener('click', (e) => { e.stopPropagation(); hideMovePopover(); });
+    }
+
+    function handlePieceClick(pieceId, boardC, boardR) {
+      if (state.phase !== 'SELECT') return;
+      const clickedPiece = state.pieces.find(p => p.id === pieceId);
+      const pMain = clickedPiece ? getMainIndex(clickedPiece) : null;
+
+      if (clickedPiece && isPairMainIndex(pMain) && !isSoloMode()) {
+        const teamPawnsHere = getPiecesAtMainIdx(pMain).filter(p => p.step >= 0 && p.step <= 50 && areSameTeam(p.color, clickedPiece.color));
+        const distinctColors = new Set(teamPawnsHere.map(p => p.color));
+        if (teamPawnsHere.length === 3 && distinctColors.size >= 2) {
+          const ownMoves = state.validMoves.filter(m => m.type === 'single' && m.pieceIds.length === 1 && m.pieceIds[0] === pieceId);
+          if (ownMoves.length) { executeMove(ownMoves[0]); return; }
+        }
+      }
+
+      let matching = state.validMoves.filter(m => m.pieceIds.includes(pieceId));
+      if (clickedPiece && pMain !== null) {
+        const triplePawns = getSameColorTriplePawnsAt(pMain, clickedPiece.color);
+        if (triplePawns.length >= 3) {
+          const tripleIds = new Set(triplePawns.map(tp => tp.id));
+          const tripleMoves = state.validMoves.filter(m => m.tripleMain === pMain || m.pieceIds.some(id => tripleIds.has(id)));
+          if (tripleMoves.length) matching = tripleMoves;
+        }
+      }
+      if (!matching.length) return;
+
+      const distinctOptions = [], seen = new Set();
+      matching.forEach(m => {
+        const key = `${m.type}:${m.roll}:${m.fromStar ? '1' : '0'}:${m.yardExit ? '1' : '0'}`;
+        if (!seen.has(key)) { seen.add(key); distinctOptions.push(m); }
+      });
+      if (distinctOptions.length > 1) {
+        if (state.popoverPieceId === pieceId) { hideMovePopover(); return; }
+        openMovePopover(pieceId, distinctOptions, boardC, boardR);
+        return;
+      }
+      hideMovePopover();
+      executeMove(distinctOptions[0]);
+    }
+
+    function animateHop(pieces, fromSteps, toSteps, session, duration = 165) {
+      return new Promise(resolve => {
+        const startCoords = pieces.map((p, i) => getPieceCoord({ ...p, step: fromSteps[i] }));
+        const endCoords = pieces.map((p, i) => getPieceCoord({ ...p, step: toSteps[i] }));
+        const t0 = performance.now();
+        function frame(now) {
+          if (session !== state.gameSession) { pieces.forEach(p => delete state.animCoords[p.id]); resolve(false); return; }
+          const tNorm = Math.min(1, (now - t0) / duration), ease = 1 - Math.pow(1 - tNorm, 3), arc = Math.sin(tNorm * Math.PI);
+          pieces.forEach((p, i) => {
+            state.animCoords[p.id] = { r: startCoords[i][0] + (endCoords[i][0] - startCoords[i][0]) * ease, c: startCoords[i][1] + (endCoords[i][1] - startCoords[i][1]) * ease, lift: arc };
+          });
+          renderPieces();
+          if (tNorm < 1) requestAnimationFrame(frame);
+          else { pieces.forEach(p => delete state.animCoords[p.id]); resolve(true); }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    async function animateCaptureReturn(opponents, session) {
+      if (!opponents.length) return true;
+      AudioFX.captureGlide();
+      const startCoords = opponents.map(p => getPieceCoord(p)), endCoords = opponents.map(p => getPieceCoord({ ...p, step: -1 }));
+      const ok = await new Promise(resolve => {
+        const t0 = performance.now(), duration = 560;
+        function frame(now) {
+          if (session !== state.gameSession) { opponents.forEach(p => delete state.animCoords[p.id]); resolve(false); return; }
+          const tNorm = Math.min(1, (now - t0) / duration);
+          const ease = tNorm < 0.5 ? 4 * tNorm * tNorm * tNorm : 1 - Math.pow(-2 * tNorm + 2, 3) / 2;
+          const lift = Math.sin(tNorm * Math.PI) * 1.15;
+          opponents.forEach((p, i) => {
+            state.animCoords[p.id] = { r: startCoords[i][0] + (endCoords[i][0] - startCoords[i][0]) * ease, c: startCoords[i][1] + (endCoords[i][1] - startCoords[i][1]) * ease, lift };
+          });
+          renderPieces();
+          if (tNorm < 1) requestAnimationFrame(frame);
+          else { opponents.forEach(p => delete state.animCoords[p.id]); resolve(true); }
+        }
+        requestAnimationFrame(frame);
+      });
+      if (!ok) return false;
+      AudioFX.capturePlop();
+      opponents.forEach(p => { p.step = -1; delete state.stackedOnPairKeys[p.id]; delete state.arrivalSeq[p.id]; });
+      renderPieces();
+      return true;
+    }
+
+    async function checkPairPenaltyOnTurnStart(actorColor, session) {
+      const actorTeam = teamOf(actorColor);
+      if (state.rollQueue.some(r => r % 2 === 0)) return false;
+      for (let m = 0; m < 52; m++) {
+        if (SAFE_INDICES.has(m)) continue;
+        const atSq = getPiecesAtMainIdx(m).filter(p => p.step >= 0 && p.step <= 50);
+        const actorInfo = analyzeSquareGroups(m, atSq.filter(p => teamOf(p.color) === actorTeam));
+        const oppInfo = analyzeSquareGroups(m, atSq.filter(p => teamOf(p.color) !== actorTeam));
+        if ((actorInfo.sameColorPairs.length || actorInfo.teamPairs.length) && (oppInfo.sameColorPairs.length || oppInfo.teamPairs.length)) {
+          const toCapture = actorInfo.sameColorPairs.length ? actorInfo.sameColorPairs[0].pieces : actorInfo.teamPairs[0].pieces;
+          AudioFX.capture();
+          showToast(t().pairPenaltyCapture);
+          const ok = await animateCaptureReturn(toCapture, session);
+          if (!ok) return true;
+          cleanupSquareTracking(m);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    async function executeMove(move) {
+      hideMovePopover();
+      const d = t(), session = state.gameSession;
+      clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      state.phase = 'ANIMATING'; renderDiceSlots(); renderPieces();
+      const diceColor = COLORS[state.turnIdx], actorColor = getEffectiveController(diceColor);
+      const piecesToMove = move.pieceIds.map(id => state.pieces.find(p => p.id === id)).filter(Boolean);
+      if (!piecesToMove.length) { nextTurn(); return; }
+      const prevMains = new Set(piecesToMove.map(p => getMainIndex(p)).filter(m => m !== null));
+
+      if (move.rollIdx >= 0 && move.rollIdx < state.rollQueue.length) state.rollQueue.splice(move.rollIdx, 1);
+      state.selectedRollIdx = 0; renderRollQueue();
+      let bonusRoll = false, reachedHome = false;
+
+      if (piecesToMove[0].step === -1) {
+        const fromSteps = piecesToMove.map(p => p.step);
+        piecesToMove.forEach(p => { p.step = 0; delete state.stackedOnPairKeys[p.id]; });
+        AudioFX.exit();
+        const ok = await animateHop(piecesToMove, fromSteps, piecesToMove.map(p => p.step), session, 220);
+        if (!ok) return;
+      } else if (move.type === 'pair' && Array.isArray(move.targetSteps)) {
+        const hopCount = move.hopCount ?? Math.floor(move.roll / 2);
+        for (let h = 0; h < hopCount; h++) {
+          const fromSteps = piecesToMove.map(p => p.step);
+          const toSteps = piecesToMove.map((p, idx) => Math.min(56, Math.min(p.step + 1, move.targetSteps[idx])));
+          if (fromSteps.every((v, idx) => v === toSteps[idx])) break;
+          piecesToMove.forEach((p, idx) => { p.step = toSteps[idx]; delete state.stackedOnPairKeys[p.id]; });
+          AudioFX.hop();
+          const ok = await animateHop(piecesToMove, fromSteps, toSteps, session, 155);
+          if (!ok) return;
+          if (piecesToMove.some(p => p.step === 56)) break;
+        }
+        const finalMains = piecesToMove.map(p => getMainIndex(p));
+        if (finalMains.some(m => m !== null && SAFE_INDICES.has(m))) showToast(d.starBreak);
+      } else {
+        const stepsToWalk = Math.max(0, move.targetStep - piecesToMove[0].step);
+        for (let s = 0; s < stepsToWalk; s++) {
+          const fromSteps = piecesToMove.map(p => p.step), toSteps = piecesToMove.map(p => Math.min(56, p.step + 1));
+          piecesToMove.forEach(p => { p.step = toSteps[0]; delete state.stackedOnPairKeys[p.id]; });
+          AudioFX.hop();
+          const ok = await animateHop(piecesToMove, fromSteps, toSteps, session, 155);
+          if (!ok) return;
+        }
+      }
+
+      if (piecesToMove.some(p => p.step === 56)) {
+        reachedHome = true;
+        bonusRoll = true;
+        piecesToMove.filter(p => p.step === 56).forEach(p => { delete state.stackedOnPairKeys[p.id]; });
+        AudioFX.home();
+      }
+
+      prevMains.forEach(m => cleanupSquareTracking(m));
+      const captureMain = move.targetMain !== null ? move.targetMain : getMainIndex(piecesToMove[0]);
+      if (captureMain !== null && !SAFE_INDICES.has(captureMain)) {
+        recordArrival(piecesToMove.filter(p => p.step >= 0 && p.step <= 50), captureMain);
+      }
+
+      getActiveColors().forEach(c => {
+        if (!state.celebratedColors[c] && isColorFinished(c)) {
+          state.celebratedColors[c] = true;
+          recordFinishIfNeeded(c);
+          FireworksFX.triggerMiniBurst(c);
+          AudioFX.home();
+          const rank = state.finishRanks[c];
+          const rankText = (state.mode === 'three' || state.mode === 'solo') && rank ? d.rankOrdinal(rank) : '';
+          showToast(d.allHome(colorName(c), rankText));
+        }
+      });
+
+      let capturedAny = false;
+      const movedIds = new Set(piecesToMove.map(p => p.id));
+      if (captureMain !== null && !SAFE_INDICES.has(captureMain)) {
+        const atTarget = getPiecesAtMainIdx(captureMain).filter(p => p.step >= 0 && p.step <= 50);
+        const opponents = atTarget.filter(p => !movedIds.has(p.id) && !areSameTeam(p.color, actorColor));
+        if (opponents.length) {
+          const oppInfo = analyzeSquareGroups(captureMain, opponents);
+          const oppHasPair = oppInfo.sameColorPairs.length > 0 || oppInfo.teamPairs.length > 0;
+          if (opponents.length === 3 && oppInfo.leftoverSingles.length === 1 && oppInfo.sameColorPairs.length === 1 && move.type !== 'pair') {
+            capturedAny = true; bonusRoll = true; AudioFX.capture(); showToast(d.singleOffTriple);
+            const ok = await animateCaptureReturn([oppInfo.leftoverSingles[0]], session); if (!ok) return;
+          } else if (oppHasPair) {
+            const stackArr = state.pairStackOrderBySquare[captureMain] || [];
+            const oppStacks = stackArr.filter(s => s.pieceIds.every(id => opponents.some(o => o.id === id))).sort((a, b) => b.seq - a.seq);
+            const targetPairPieces = oppStacks.length ? opponents.filter(o => oppStacks[0].pieceIds.includes(o.id)) : (oppInfo.sameColorPairs[0]?.pieces || oppInfo.teamPairs[0]?.pieces || []);
+            const arrivals = (state.singleArrivalsBySquare[captureMain] || []).filter(a => teamOf(a.color) === teamOf(actorColor));
+            const twoStepSingleCapture = atTarget.filter(p => areSameTeam(p.color, actorColor)).length >= 2 && new Set(arrivals.map(a => a.seq)).size >= 2;
+            if (move.type === 'pair' || twoStepSingleCapture) {
+              capturedAny = true; bonusRoll = true; AudioFX.capture();
+              showToast(twoStepSingleCapture && move.type !== 'pair' ? d.twoStepPairCapture : (oppStacks.length > 1 ? d.lastPairCaptured : (reachedHome ? d.pairCaptureHome : d.pairCapture)));
+              const ok = await animateCaptureReturn(targetPairPieces, session); if (!ok) return;
+            } else {
+              const sig = getOpponentPairSignatureAt(captureMain, actorColor);
+              if (sig) piecesToMove.forEach(p => { state.stackedOnPairKeys[p.id] = sig; });
+            }
+          } else if (move.type !== 'pair') {
+            capturedAny = true; bonusRoll = true; AudioFX.capture();
+            showToast(reachedHome ? d.captureHome : d.capture);
+            const ok = await animateCaptureReturn(opponents, session); if (!ok) return;
+          } else {
+            showToast(d.pairNoCapture);
+          }
+        }
+      }
+      if (reachedHome && !capturedAny) showToast(d.homeBonus);
+
+      renderPieces(); updateScorePill();
+      if (checkWinner()) return;
+
+      const justFinishedTwoHand = state.mode === 'team' && isColorFinished(diceColor) && !isColorFinished(getPartnerColor(diceColor));
+      if (justFinishedTwoHand) {
+        const team = COLOR_META[diceColor].team, partner = getPartnerColor(diceColor);
+        if (!state.announcedTwoHand[team]) { state.announcedTwoHand[team] = true; showToast(d.twoHand(colorName(diceColor), colorName(partner))); }
+        if (bonusRoll || capturedAny) { state.phase = 'ROLL'; renderDiceSlots(); renderRollQueue(); scheduleBotIfNeeded(); return; }
+        computeValidMoves();
+        if (state.rollQueue.length > 0 && state.validMoves.length > 0) { state.phase = 'SELECT'; renderDiceSlots(); renderRollQueue(); renderPieces(); scheduleBotIfNeeded(); return; }
+        state.rollQueue = []; renderRollQueue(); nextTurn(); return;
+      }
+
+      if (bonusRoll) { state.phase = 'ROLL'; renderDiceSlots(); scheduleBotIfNeeded(); return; }
+
+      if (state.rollQueue.length > 0) {
+        computeValidMoves();
+        if (!state.validMoves.length) {
+          state.rollQueue = []; renderRollQueue(); showToast(d.nextInvalidCancel);
+          await sleep(420); if (session !== state.gameSession) return; nextTurn(); return;
+        }
+        if (hasSingleUnambiguousMove()) { await sleep(220); if (session !== state.gameSession) return; executeMove(state.validMoves[0]); return; }
+        state.phase = 'SELECT'; renderDiceSlots(); renderPieces(); scheduleBotIfNeeded(); return;
+      }
+      nextTurn();
+    }
+
+    function checkWinner() {
+      const d = t();
+      if (state.mode === 'team') {
+        if (state.pieces.filter(p => COLOR_META[p.color].team === 'A' && p.step === 56).length >= 8) { finishGame(['purple', 'emerald'], `${d.teamPrefix} A`); return true; }
+        if (state.pieces.filter(p => COLOR_META[p.color].team === 'B' && p.step === 56).length >= 8) { finishGame(['amber', 'rose'], `${d.teamPrefix} B`); return true; }
+      } else {
+        const active = getActiveColors();
+        active.forEach(c => recordFinishIfNeeded(c));
+        const unfinished = active.filter(c => !isColorFinished(c));
+        if (unfinished.length === 1 && !state.finishRanks[unfinished[0]]) { state.finishOrder.push(unfinished[0]); state.finishRanks[unfinished[0]] = state.finishOrder.length; }
+        const finishedCount = active.filter(c => isColorFinished(c)).length;
+        if (active.length - finishedCount <= 1 && state.finishOrder.length >= 1) {
+          const firstColor = state.finishOrder[0];
+          finishGame([firstColor], `${colorName(firstColor)} (${d.rankOrdinal(1)})`); return true;
+        }
+      }
+      return false;
+    }
+
+    function finishGame(winnerColors, label) {
+      hideMovePopover(); clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      state.phase = 'GAMEOVER'; state.winnerColors = winnerColors;
+      AudioFX.win(); renderWinnerCrowns(); renderDiceSlots(); renderYardsOverlay();
+      showToast(t().crownWinner(label)); FireworksFX.startContinuousWin();
+    }
+
+    function nextTurn() {
+      hideMovePopover(); clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      let attempts = 0;
+      do { state.turnIdx = (state.turnIdx + 1) % 4; attempts++; }
+      while (attempts < 4 && (!isColorActive(COLORS[state.turnIdx]) || (state.mode !== 'team' && isColorFinished(COLORS[state.turnIdx]))));
+      state.rollQueue = []; state.selectedRollIdx = 0; state.consecutiveSixes = 0; state.tripleSixSequence = [];
+      state.validMoves = []; state.phase = 'ROLL';
+      drawBoardSvg(); renderRollQueue(); renderYardsOverlay(); renderDiceSlots(); renderTurnIndicator(); scheduleBotIfNeeded();
+    }
+
+    async function triggerRoll(diceColor) {
+      hideMovePopover();
+      const d = t(), turnColor = COLORS[state.turnIdx];
+      if (state.phase !== 'ROLL' || turnColor !== diceColor || !isColorActive(diceColor)) return;
+      const ctrlColor = getEffectiveController(diceColor), session = state.gameSession;
+      clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      state.phase = 'ANIMATING'; state.rollingColor = diceColor; renderDiceSlots(); AudioFX.dice();
+      const boostSix = shouldBoostSix(ctrlColor);
+      for (let i = 0; i < 6; i++) { state.displayDice[diceColor] = fairDiceRoll(); renderDiceSlots(); await sleep(55); if (session !== state.gameSession) return; }
+      const val = weightedDiceRoll(boostSix, 0.28);
+      state.displayDice[diceColor] = val; state.rollingColor = null;
+      state.tripleSixSequence.push(val); if (state.tripleSixSequence.length > 3) state.tripleSixSequence.shift();
+      state.consecutiveSixes = val === 6 ? state.consecutiveSixes + 1 : 0;
+
+      if (state.consecutiveSixes >= 3) { AudioFX.foul(); showToast(d.foulSix); renderDiceSlots(); await sleep(650); if (session !== state.gameSession) return; nextTurn(); return; }
+      state.rollQueue.push(val); renderRollQueue();
+
+      if (val % 2 !== 0) {
+        const penalized = await checkPairPenaltyOnTurnStart(ctrlColor, session);
+        if (session !== state.gameSession) return;
+        if (penalized) {
+          state.rollQueue = []; renderRollQueue(); renderDiceSlots(); updateScorePill();
+          await sleep(450); if (session !== state.gameSession) return; nextTurn(); return;
+        }
+      }
+
+      const isTripleSixExitBlock = val === 6 && state.tripleSixSequence.length === 3 && state.tripleSixSequence.every(x => x === 6);
+      computeValidMoves();
+      if (isTripleSixExitBlock) {
+        const myYardIds = new Set(state.pieces.filter(p => p.color === ctrlColor && p.step === -1).map(p => p.id));
+        state.validMoves = state.validMoves.filter(m => !(m.type === 'single' && m.pieceIds.length === 1 && myYardIds.has(m.pieceIds[0]) && m.roll === 6));
+      }
+
+      if (val === 6) {
+        if (!state.validMoves.length) { state.rollQueue = []; renderRollQueue(); renderDiceSlots(); showToast(d.sixNoMoveCancel); await sleep(550); if (session !== state.gameSession) return; nextTurn(); return; }
+        state.phase = 'ROLL'; renderDiceSlots(); showToast(d.sixBonus); scheduleBotIfNeeded(); return;
+      }
+      if (!state.validMoves.length) {
+        state.rollQueue = []; renderRollQueue(); renderDiceSlots();
+        showToast(hasOnlyPairedPawns(ctrlColor) && val % 2 !== 0 ? d.oddPairInvalid : d.noMove);
+        await sleep(450); if (session !== state.gameSession) return; nextTurn(); return;
+      }
+      if (hasSingleUnambiguousMove()) { renderDiceSlots(); renderPieces(); await sleep(220); if (session !== state.gameSession) return; executeMove(state.validMoves[0]); return; }
+      state.phase = 'SELECT'; renderDiceSlots(); renderPieces(); scheduleBotIfNeeded();
+    }
+
+    function scheduleBotIfNeeded() {
+      clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      if (state.phase === 'GAMEOVER') return;
+      const diceColor = COLORS[state.turnIdx], ctrlColor = getEffectiveController(diceColor), isBot = state.seats[ctrlColor].isBot, session = state.gameSession;
+      const runBotStep = () => {
+        if (session !== state.gameSession || state.phase === 'GAMEOVER') return;
+        const curDice = COLORS[state.turnIdx], curCtrl = getEffectiveController(curDice);
+        if (state.phase === 'SELECT') {
+          computeValidMoves();
+          if (!state.validMoves.length) { state.rollQueue = []; renderRollQueue(); nextTurn(); return; }
+          if (hasSingleUnambiguousMove()) { executeMove(state.validMoves[0]); return; }
+        }
+        if (!state.seats[curCtrl].isBot) return;
+        if (state.phase === 'ROLL') triggerRoll(curDice);
+        else if (state.phase === 'SELECT') {
+          const scored = state.validMoves.map(m => {
+            let score = m.roll + (m.targetStep === 0 ? 18 : 0) + (m.targetStep === 56 ? 32 : 0);
+            if (m.type === 'pair') score -= 18;
+            return { m, score };
+          }).sort((a, b) => b.score - a.score);
+          executeMove(scored[0].m);
+        }
+      };
+      if (isBot) state.botTimer = setTimeout(runBotStep, 480);
+      state.botWatchdog = setTimeout(() => {
+        if (session !== state.gameSession || state.phase === 'GAMEOVER' || state.phase === 'ANIMATING') return;
+        const curDice = COLORS[state.turnIdx], curCtrl = getEffectiveController(curDice);
+        if (state.phase === 'SELECT') { computeValidMoves(); if (!state.validMoves.length) { state.rollQueue = []; renderRollQueue(); nextTurn(); return; } if (hasSingleUnambiguousMove() || state.seats[curCtrl].isBot) runBotStep(); }
+        else if (state.phase === 'ROLL' && state.seats[curCtrl].isBot) runBotStep();
+      }, 2800);
+    }
+
+    const FireworksFX = (() => {
+      const boardCanvas = document.getElementById('boardFireworksCanvas'), boardCtx = boardCanvas ? boardCanvas.getContext('2d') : null;
+      const winCanvas = document.getElementById('winFireworksCanvas'), winCtx = winCanvas ? winCanvas.getContext('2d') : null;
+      let boardParticles = [], boardRaf = null, winParticles = [], winRaf = null, winLaunchTimer = null, winActive = false;
+      const PALETTE = ['#2563EB', '#059669', '#D97706', '#DC2626', '#38BDF8', '#FEF08A'];
+      function syncCanvasSize(canvas) {
+        const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(rect.width * dpr)), h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        return { w, h, dpr };
+      }
+      function spawnBurst(targetArr, x, y, colors, count = 28, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25, speed = (1.4 + Math.random() * 3.4) * speedScale;
+          targetArr.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, alpha: 1, decay: 0.018 + Math.random() * 0.016, radius: 1.8 + Math.random() * 2.4, color: colors[i % colors.length], gravity: 0.055 * speedScale });
+        }
+      }
+      function stepParticles(ctx, arr, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = arr.length - 1; i >= 0; i--) {
+          const p = arr[i]; p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= 0.985; p.alpha -= p.decay;
+          if (p.alpha <= 0) { arr.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      }
+      function runBoardLoop() { if (!boardCtx) return; const { w, h } = syncCanvasSize(boardCanvas); stepParticles(boardCtx, boardParticles, w, h); boardRaf = boardParticles.length ? requestAnimationFrame(runBoardLoop) : null; }
+      function triggerMiniBurst(color) {
+        if (!boardCtx) return; const { w, h, dpr } = syncCanvasSize(boardCanvas);
+        spawnBurst(boardParticles, w * 0.5, h * 0.5, [COLOR_META[color].hex, '#FEF08A', '#FFFFFF'], 26, 0.82 * dpr);
+        if (!boardRaf) boardRaf = requestAnimationFrame(runBoardLoop);
+      }
+      function launchWinBurst() {
+        if (!winActive || !winCtx) return; const { w, h, dpr } = syncCanvasSize(winCanvas);
+        AudioFX.fireworkLaunch(0); AudioFX.fireworkBurst(0.15);
+        spawnBurst(winParticles, w * (0.16 + Math.random() * 0.68), h * (0.16 + Math.random() * 0.44), PALETTE, 36, 1.05 * dpr);
+      }
+      function runWinLoop() { if (!winActive || !winCtx) return; const { w, h } = syncCanvasSize(winCanvas); stepParticles(winCtx, winParticles, w, h); winRaf = requestAnimationFrame(runWinLoop); }
+      function startContinuousWin() { stopContinuousWin(); winActive = true; winCanvas.classList.remove('hidden'); launchWinBurst(); winLaunchTimer = setInterval(launchWinBurst, 720); winRaf = requestAnimationFrame(runWinLoop); }
+      function stopContinuousWin() { winActive = false; clearInterval(winLaunchTimer); winLaunchTimer = null; if (winRaf) cancelAnimationFrame(winRaf); winParticles = []; if (winCtx) winCtx.clearRect(0, 0, winCanvas.width, winCanvas.height); winCanvas.classList.add('hidden'); }
+      function clearAll() { stopContinuousWin(); if (boardRaf) cancelAnimationFrame(boardRaf); boardParticles = []; if (boardCtx) boardCtx.clearRect(0, 0, boardCanvas.width, boardCanvas.height); }
+      return { triggerMiniBurst, startContinuousWin, stopContinuousWin, clearAll };
+    })();
+
+    function hideMovePopover() { state.popoverPieceId = null; const pop = document.getElementById('movePopover'); if (pop) { pop.classList.add('hidden'); pop.classList.remove('flipped-player'); pop.innerHTML = ''; } }
+    function renderWinnerCrowns() {
+      const layer = document.getElementById('winnerCrownsLayer'); if (!layer) return; layer.innerHTML = '';
+      const showPodiumRanks = (state.mode === 'three' || state.mode === 'solo');
+      const colorsToRender = showPodiumRanks ? Object.keys(state.finishRanks).filter(c => isColorActive(c) && state.finishRanks[c] <= 3) : state.winnerColors.filter(c => isColorActive(c));
+      colorsToRender.forEach(color => {
+        const [yr, yc] = COLOR_META[color].yard, badge = document.createElement('div');
+        badge.className = 'winner-crown-badge w-[16%] h-[16%] flex items-center justify-center';
+        badge.style.left = `${((yc + 3.0) / 15) * 100}%`; badge.style.top = `${((yr + 3.0) / 15) * 100}%`;
+        badge.innerHTML = `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="24" fill="rgba(9,13,22,0.85)" stroke="#fbbf24" stroke-width="3"/><path d="M12 42 L9 20 L22 30 L32 13 L42 30 L55 20 L52 42 Z" fill="#fbbf24"/></svg>`;
+        layer.appendChild(badge);
+      });
+    }
+    function recordFinishIfNeeded(color) { if (isColorActive(color) && isColorFinished(color) && !state.finishRanks[color]) { const r = state.finishOrder.length + 1; state.finishOrder.push(color); state.finishRanks[color] = r; renderWinnerCrowns(); renderYardsOverlay(); } }
+    let toastTimeout = null;
+    function showToast(msg) { const el = document.getElementById('toast'); document.getElementById('toastInner').textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('hidden'), 2200); }
+    function applyLanguage() {
+      const d = t(); document.documentElement.lang = state.lang; document.getElementById('headerTitle').textContent = d.title;
+      document.getElementById('langToggle').textContent = state.lang === 'bn' ? 'EN' : 'বাংলা'; document.getElementById('rollQueueLabel').textContent = d.rollQueue;
+      document.getElementById('menuBtn').textContent = d.modeBtn; document.getElementById('setupTitle').textContent = d.setupTitle;
+      document.getElementById('setupSubtitle').textContent = d.setupSubtitle; document.getElementById('modeTeamLabel').textContent = d.modeTeam;
+      document.getElementById('modeSoloLabel').textContent = d.modeSolo; document.getElementById('modeThreeLabel').textContent = d.modeThree;
+      document.getElementById('modeTwoLabel').textContent = d.modeTwo; document.getElementById('startGameBtn').textContent = d.start;
+      document.getElementById('exitTitle').textContent = d.exitTitle; document.getElementById('exitConfirmBtn').textContent = d.yes; document.getElementById('exitCancelBtn').textContent = d.no;
+      renderSetupSeats();
+      if (!document.getElementById('gameScreen').classList.contains('hidden')) { renderTurnIndicator(); updateScorePill(); }
+    }
+    function renderSetupSeats() {
+      const grid = document.getElementById('seatsGrid'), d = t(), activeSet = new Set(getActiveColors()); grid.innerHTML = '';
+      COLORS.forEach(color => {
+        const meta = COLOR_META[color], active = activeSet.has(color), isBot = state.seats[color].isBot, card = document.createElement('div');
+        card.className = `flex items-center justify-between p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 ${active ? '' : 'opacity-40'}`;
+        card.innerHTML = `<div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full" style="background:${meta.hex}"></span><div><div class="text-xs sm:text-sm font-bold text-white">${colorName(color)}</div><div class="text-[10px] text-slate-400">${!active ? d.inactiveLabel : (state.mode === 'team' ? `${d.teamPrefix} ${meta.team}` : d.soloLabel)}</div></div></div><button data-seat="${color}" ${active ? '' : 'disabled'} class="seat-toggle px-2.5 py-1 rounded-lg text-xs font-semibold border ${isBot ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-amber-600/30 border-amber-500 text-amber-200'}">${isBot ? d.bot : d.human}</button>`;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('.seat-toggle:not([disabled])').forEach(btn => btn.addEventListener('click', () => { state.seats[btn.dataset.seat].isBot = !state.seats[btn.dataset.seat].isBot; renderSetupSeats(); }));
+    }
+
+    function drawBoardSvg() {
+      const svg = document.getElementById('boardSvg'), safeSvg = document.getElementById('safeIconsSvg');
+      svg.innerHTML = ''; if (safeSvg) safeSvg.innerHTML = '';
+      const ns = 'http://www.w3.org/2000/svg', el = (tag, attrs = {}) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+      const activeSet = new Set(getActiveColors()), diceColor = COLORS[state.turnIdx], ctrlColor = getEffectiveController(diceColor);
+
+      const defs = el('defs');
+      const goldRim = el('linearGradient', { id: 'goldRimGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+      goldRim.appendChild(el('stop', { offset: '0%', 'stop-color': '#fef08a', 'stop-opacity': '0.95' }));
+      goldRim.appendChild(el('stop', { offset: '50%', 'stop-color': '#d97706', 'stop-opacity': '0.88' }));
+      goldRim.appendChild(el('stop', { offset: '100%', 'stop-color': '#78350f', 'stop-opacity': '0.92' }));
+      defs.appendChild(goldRim);
+
+      [
+        { id: 'glassAmber', top: '#fde68a', mid: '#d97706', bot: '#78350f' },
+        { id: 'glassEmerald', top: '#a7f3d0', mid: '#059669', bot: '#064e3b' },
+        { id: 'glassRose', top: '#fecdd3', mid: '#dc2626', bot: '#7f1d1d' },
+        { id: 'glassPurple', top: '#bfdbfe', mid: '#2563eb', bot: '#1e3a8a' }
+      ].forEach(g => {
+        const cg = el('radialGradient', { id: `${g.id}Disc`, cx: '35%', cy: '30%', r: '72%' });
+        cg.appendChild(el('stop', { offset: '0%', 'stop-color': g.top, 'stop-opacity': '0.52' }));
+        cg.appendChild(el('stop', { offset: '58%', 'stop-color': g.mid, 'stop-opacity': '0.32' }));
+        cg.appendChild(el('stop', { offset: '100%', 'stop-color': g.bot, 'stop-opacity': '0.74' }));
+        defs.appendChild(cg);
+      });
+      svg.appendChild(defs);
+      svg.appendChild(el('rect', { x: 0, y: 0, width: 15, height: 15, fill: '#0f172a' }));
+
+      MAIN_TRACK.forEach(([r, c], i) => {
+        let fill = '#162033';
+        if (i === COLOR_META.purple.startIdx && activeSet.has('purple')) fill = '#2563EB38';
+        if (i === COLOR_META.amber.startIdx && activeSet.has('amber'))   fill = '#D9770638';
+        if (i === COLOR_META.emerald.startIdx && activeSet.has('emerald')) fill = '#05966938';
+        if (i === COLOR_META.rose.startIdx && activeSet.has('rose'))    fill = '#DC262638';
+        svg.appendChild(el('rect', { x: c, y: r, width: 1, height: 1, fill, stroke: 'rgba(248, 250, 252, 0.58)', 'stroke-width': 0.075 }));
+        if (SAFE_INDICES.has(i) && safeSvg) {
+          const safeGroup = el('g', { transform: `translate(${c + 0.5} ${r + 0.5})`, opacity: '0.98' });
+          safeGroup.appendChild(el('polygon', {
+            points: '0,-0.33 0.095,-0.105 0.34,-0.095 0.145,0.065 0.215,0.31 0,0.17 -0.215,0.31 -0.145,0.065 -0.34,-0.095 -0.095,-0.105',
+            fill: '#ffffff', stroke: '#e2e8f0', 'stroke-width': 0.045, 'stroke-linejoin': 'round'
+          }));
+          safeSvg.appendChild(safeGroup);
+        }
+      });
+
+      COLORS.forEach(color => {
+        const meta = COLOR_META[color], active = activeSet.has(color), isActiveLane = active && (color === diceColor || color === ctrlColor) && state.phase !== 'GAMEOVER';
+        HOME_LANES[color].forEach(([r, c]) => svg.appendChild(el('rect', { x: c + 0.04, y: r + 0.04, width: 0.92, height: 0.92, rx: 0.1, fill: !active ? '#0f172a' : (isActiveLane ? meta.block : meta.dark), opacity: active ? '1' : '0.35', stroke: isActiveLane ? '#fbbf24' : 'rgba(248,250,252,0.52)', 'stroke-width': isActiveLane ? 0.07 : 0.06 })));
+      });
+
+      [{ color: 'purple', x: 0, y: 0 }, { color: 'amber', x: 9, y: 0 }, { color: 'emerald', x: 9, y: 9 }, { color: 'rose', x: 0, y: 9 }].forEach(y => {
+        const meta = COLOR_META[y.color], active = activeSet.has(y.color);
+        const discGradId = y.color === 'amber' ? 'url(#glassAmberDisc)' : y.color === 'emerald' ? 'url(#glassEmeraldDisc)' : y.color === 'rose' ? 'url(#glassRoseDisc)' : 'url(#glassPurpleDisc)';
+        const yardGroup = el('g', { opacity: active ? '1' : '0.28' });
+        yardGroup.appendChild(el('rect', { x: y.x + 0.25, y: y.y + 0.25, width: 5.5, height: 5.5, rx: 0.8, fill: '#0b1222', stroke: meta.hex, 'stroke-width': 0.14 }));
+        YARD_OFFSETS.forEach(([or, oc]) => {
+          yardGroup.appendChild(el('circle', { cx: y.x + oc, cy: y.y + or, r: 0.72, fill: discGradId, stroke: 'rgba(248,250,252,0.58)', 'stroke-width': 0.055 }));
+        });
+        svg.appendChild(yardGroup);
+      });
+
+      const finishGroup = el('g');
+      [
+        { color: 'amber', pts: '6,6 9,6 7.5,7.5', fill: COLOR_META.amber.block },
+        { color: 'emerald', pts: '9,6 9,9 7.5,7.5', fill: COLOR_META.emerald.block },
+        { color: 'rose', pts: '9,9 6,9 7.5,7.5', fill: COLOR_META.rose.block },
+        { color: 'purple', pts: '6,9 6,6 7.5,7.5', fill: COLOR_META.purple.block }
+      ].forEach(q => finishGroup.appendChild(el('polygon', { points: q.pts, fill: activeSet.has(q.color) ? q.fill : '#1e293b', stroke: '#020617', 'stroke-width': 0.085 })));
+      const crownGroup = el('g', { transform: 'translate(7.5 7.5)' });
+      crownGroup.appendChild(el('circle', { cx: 0, cy: 0, r: 0.94, fill: '#090d16', stroke: 'url(#goldRimGrad)', 'stroke-width': 0.11 }));
+      crownGroup.appendChild(el('path', { d: 'M-0.56,0.34 L-0.66,-0.24 L-0.36,-0.02 L-0.22,-0.46 L0,-0.12 L0.22,-0.46 L0.36,-0.02 L0.66,-0.24 L0.56,0.34 Z', fill: 'url(#goldRimGrad)', stroke: '#fef9c3', 'stroke-width': 0.055 }));
+      finishGroup.appendChild(crownGroup);
+      svg.appendChild(finishGroup);
+    }
+
+    function renderYardsOverlay() {
+      const overlay = document.getElementById('yardsOverlay'); overlay.innerHTML = '';
+      const activeSet = new Set(getActiveColors()), diceColor = COLORS[state.turnIdx], ctrlColor = getEffectiveController(diceColor);
+      COLORS.forEach(color => {
+        const meta = COLOR_META[color], [r, c] = meta.yard, active = activeSet.has(color);
+        const isActive = active && ((color === diceColor || color === ctrlColor) && state.phase !== 'GAMEOVER');
+        const div = document.createElement('div');
+        div.className = `absolute rounded-[10.5%] ${isActive ? 'yard-glow-' + color : ''} ${active ? '' : 'opacity-25'}`;
+        div.style.left = `${((c + 0.25) / 15) * 100}%`; div.style.top = `${((r + 0.25) / 15) * 100}%`;
+        div.style.width = `${(5.5 / 15) * 100}%`; div.style.height = `${(5.5 / 15) * 100}%`;
+        div.style.border = `2px solid ${meta.hex}`; overlay.appendChild(div);
+      });
+    }
+
+    function renderDiceSlots() {
+      const activeSet = new Set(getActiveColors()), diceColor = COLORS[state.turnIdx], ctrlColor = getEffectiveController(diceColor), isTwoHand = diceColor !== ctrlColor;
+      COLORS.forEach(color => {
+        const slot = document.getElementById(`diceSlot-${color}`), meta = COLOR_META[color], active = activeSet.has(color);
+        if (!active) { slot.innerHTML = `<div class="dice-btn opacity-20 pointer-events-none" style="background:#0f172a;border-color:#334155;"></div>`; return; }
+        const isTurn = color === diceColor && state.phase !== 'GAMEOVER', canRoll = isTurn && state.phase === 'ROLL' && !state.seats[ctrlColor].isBot;
+        const dots = new Set(DICE_DOTS[state.displayDice[color] || 6]);
+        slot.innerHTML = `<button data-roll="${color}" ${canRoll ? '' : 'disabled'} class="dice-btn ${isTurn ? 'active-dice' : 'opacity-65'} ${state.rollingColor === color ? 'rolling' : ''}" style="background:linear-gradient(145deg,${meta.hex},${meta.dark});">${Array.from({ length: 9 }, (_, i) => dots.has(i) ? `<span class="dice-dot"></span>` : `<span></span>`).join('')}${isTurn && isTwoHand ? `<span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 border border-slate-900 leading-none">2×</span>` : ''}</button>`;
+        const btn = slot.querySelector('button'); if (canRoll) btn.addEventListener('click', () => triggerRoll(color));
+      });
+    }
+
+    function renderRollQueue() {
+      const bar = document.getElementById('rollQueueBar'), chips = document.getElementById('rollChips');
+      if (!state.rollQueue.length) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      const hex = COLOR_META[getEffectiveController(COLORS[state.turnIdx])].hex;
+      chips.innerHTML = state.rollQueue.map((r, i) => `<button data-ridx="${i}" class="roll-chip px-2 py-0.5 rounded-full text-xs font-bold border ${i === state.selectedRollIdx ? 'text-white' : 'text-slate-300 border-slate-700 bg-slate-800/80'}" style="${i === state.selectedRollIdx ? `background:${hex};border-color:#fff` : ''}">${r}</button>`).join('');
+      chips.querySelectorAll('.roll-chip').forEach(ch => ch.addEventListener('click', () => { if (state.phase !== 'SELECT') return; state.selectedRollIdx = Number(ch.dataset.ridx); hideMovePopover(); computeValidMoves(); renderPieces(); renderRollQueue(); }));
+    }
+
+    function getPieceCoord(piece) {
+      const meta = COLOR_META[piece.color];
+      if (piece.step === -1) { const [yr, yc] = meta.yard, [or, oc] = YARD_OFFSETS[piece.id % 4]; return [yr + or, yc + oc]; }
+      if (piece.step >= 56) { const slots = HOME_FINISH_OFFSETS[piece.color] || [[7.5, 7.5]]; return slots[piece.id % slots.length]; }
+      if (piece.step >= 51) { const [r, c] = HOME_LANES[piece.color][Math.min(piece.step - 51, 4)]; return [r + 0.5, c + 0.5]; }
+      const [r, c] = MAIN_TRACK[(meta.startIdx + piece.step) % 52]; return [r + 0.5, c + 0.5];
+    }
+
+    function updateScorePill() {
+      const pill = document.getElementById('scorePill'), d = t();
+      if (state.mode === 'team') {
+        const a = state.pieces.filter(p => COLOR_META[p.color].team === 'A' && p.step === 56).length;
+        const b = state.pieces.filter(p => COLOR_META[p.color].team === 'B' && p.step === 56).length;
+        pill.innerHTML = `<span class="text-blue-400">${d.teamPrefix} A: ${a}/8</span><span class="text-slate-600">|</span><span class="text-amber-400">${d.teamPrefix} B: ${b}/8</span>`;
+      } else {
+        pill.innerHTML = getActiveColors().map(c => `<span style="color:${COLOR_META[c].hex}">${state.pieces.filter(p => p.color === c && p.step === 56).length}/4</span>`).join(' · ');
+      }
+    }
+
+    function renderTurnIndicator() {
+      const diceColor = COLORS[state.turnIdx], ctrlColor = getEffectiveController(diceColor), meta = COLOR_META[ctrlColor];
+      const suffix = diceColor !== ctrlColor ? ` <span class="text-[11px] text-amber-300">(${colorName(diceColor)} 2×)</span>` : '';
+      document.getElementById('turnIndicator').innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${meta.hex}"></span><span>${colorName(ctrlColor)}${suffix}</span>`;
+    }
+
+    function setModeButtonStyles() {
+      const activeCls = 'mode-card p-3 rounded-2xl border-2 border-blue-500/80 bg-blue-500/10 text-left transition', idleCls = 'mode-card p-3 rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 text-left transition';
+      document.getElementById('modeTeamBtn').className = state.mode === 'team' ? activeCls : idleCls;
+      document.getElementById('modeSoloBtn').className = state.mode === 'solo' ? activeCls : idleCls;
+      document.getElementById('modeThreeBtn').className = state.mode === 'three' ? activeCls : idleCls;
+      document.getElementById('modeTwoBtn').className = state.mode === 'two' ? activeCls : idleCls;
+    }
+
+    function startGame() {
+      const d = t(); AudioFX.setLobbyMusic(false); FireworksFX.clearAll(); hideMovePopover();
+      clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      state.gameSession++; state.animCoords = {}; state.stackedOnPairKeys = {}; state.announcedTwoHand = { A: false, B: false };
+      state.celebratedColors = {}; state.finishOrder = []; state.finishRanks = {}; state.winnerColors = [];
+      state.moveCounter = 0; state.arrivalSeq = {}; state.singleArrivalsBySquare = {}; state.pairStackOrderBySquare = {};
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden'); document.getElementById('gameScreen').classList.add('flex');
+      document.getElementById('menuBtn').classList.remove('hidden');
+      const badge = document.getElementById('modeBadge');
+      const modeLabels = { team: d.modeTeam, solo: d.modeSolo, three: d.modeThree, two: d.modeTwo };
+      badge.textContent = modeLabels[state.mode] || d.modeTeam; badge.classList.remove('hidden');
+      state.pieces = []; COLORS.forEach((color, cIdx) => { for (let i = 0; i < 4; i++) state.pieces.push({ id: cIdx * 4 + i, color, step: -1 }); });
+      state.turnIdx = 0; state.rollQueue = []; state.selectedRollIdx = 0; state.consecutiveSixes = 0; state.tripleSixSequence = []; state.phase = 'ROLL';
+      renderWinnerCrowns(); drawBoardSvg(); renderYardsOverlay(); renderDiceSlots(); renderPieces(); renderRollQueue(); renderTurnIndicator(); updateScorePill(); scheduleBotIfNeeded();
+    }
+    function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+    document.addEventListener('click', () => { AudioFX.unlockMusic(); hideMovePopover(); });
+    window.addEventListener('resize', () => hideMovePopover());
+    document.getElementById('modeTeamBtn').addEventListener('click', () => { state.mode = 'team'; setModeButtonStyles(); renderSetupSeats(); });
+    document.getElementById('modeSoloBtn').addEventListener('click', () => { state.mode = 'solo'; setModeButtonStyles(); renderSetupSeats(); });
+    document.getElementById('modeThreeBtn').addEventListener('click', () => { state.mode = 'three'; setModeButtonStyles(); renderSetupSeats(); });
+    document.getElementById('modeTwoBtn').addEventListener('click', () => { state.mode = 'two'; setModeButtonStyles(); renderSetupSeats(); });
+    document.getElementById('startGameBtn').addEventListener('click', startGame);
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      FireworksFX.clearAll(); hideMovePopover(); clearTimeout(state.botTimer); clearTimeout(state.botWatchdog);
+      state.gameSession++; state.phase = 'ROLL';
+      document.getElementById('gameScreen').classList.add('hidden'); document.getElementById('gameScreen').classList.remove('flex');
+      document.getElementById('menuBtn').classList.add('hidden'); document.getElementById('modeBadge').classList.add('hidden'); document.getElementById('rollQueueBar').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden'); AudioFX.setLobbyMusic(true);
+    });
+    document.getElementById('langToggle').addEventListener('click', () => { state.lang = state.lang === 'bn' ? 'en' : 'bn'; applyLanguage(); });
+    document.getElementById('musicToggle').addEventListener('click', (e) => { e.stopPropagation(); const on = AudioFX.toggleMusic(); document.getElementById('musicIcon').textContent = on ? '🎵' : '🎶'; showToast(on ? t().musicOn : t().musicOff); });
+    document.getElementById('soundToggle').addEventListener('click', (e) => { e.stopPropagation(); const on = AudioFX.toggle(); document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇'; });
+
+    setModeButtonStyles(); applyLanguage();
+
+    (() => {
+      let backPressCount = 0, backTimer = null, exitArmed = false;
+      const exitModal = document.getElementById('exitModal');
+      function armBackGuard() { try { history.pushState({ ludoGuard: true }, '', location.href); } catch (_) {} }
+      armBackGuard();
+      document.getElementById('exitConfirmBtn').addEventListener('click', () => { exitModal.classList.add('hidden'); exitArmed = true; try { history.back(); } catch (_) {} });
+      document.getElementById('exitCancelBtn').addEventListener('click', () => { exitModal.classList.add('hidden'); backPressCount = 0; armBackGuard(); });
+      window.addEventListener('beforeunload', (e) => { if (!exitArmed) { e.preventDefault(); e.returnValue = ''; } });
+      window.addEventListener('popstate', () => {
+        if (exitArmed) return;
+        backPressCount += 1; clearTimeout(backTimer);
+        if (backPressCount === 1) { armBackGuard(); showToast(t().backAgain); backTimer = setTimeout(() => { backPressCount = 0; }, 2500); return; }
+        if (backPressCount === 2) { armBackGuard(); exitModal.classList.remove('hidden'); }
+      });
+    })();
+  </script>
+</body>
+</html>

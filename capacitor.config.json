@@ -1,0 +1,12 @@
+{
+  "appId": "com.ludopremium.game",
+  "appName": "Ludo Premium",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#070b14",
+    "allowMixedContent": false
+  }
+}

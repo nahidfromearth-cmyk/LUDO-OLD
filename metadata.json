@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Premium",
+  "description": "A bilingual English and Bengali Ludo board game with team and solo modes, smart bot players, and two-slot cache memory to save ongoing games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
