@@ -63,6 +63,49 @@ jobs:
             fi
           fi
 
+      - name: Configure Android safe-area insets and dark system bars
+        run: |
+          MAIN_JAVA="android/app/src/main/java/com/ludopremium/game/MainActivity.java"
+          mkdir -p "$(dirname "$MAIN_JAVA")"
+          printf '%s\n' \
+            'package com.ludopremium.game;' \
+            '' \
+            'import android.graphics.Color;' \
+            'import android.os.Bundle;' \
+            'import android.view.View;' \
+            'import android.view.Window;' \
+            'import androidx.core.graphics.Insets;' \
+            'import androidx.core.view.ViewCompat;' \
+            'import androidx.core.view.WindowCompat;' \
+            'import androidx.core.view.WindowInsetsCompat;' \
+            'import androidx.core.view.WindowInsetsControllerCompat;' \
+            'import com.getcapacitor.BridgeActivity;' \
+            '' \
+            'public class MainActivity extends BridgeActivity {' \
+            '    @Override' \
+            '    public void onCreate(Bundle savedInstanceState) {' \
+            '        super.onCreate(savedInstanceState);' \
+            '        Window window = getWindow();' \
+            '        WindowCompat.setDecorFitsSystemWindows(window, false);' \
+            '        window.getDecorView().setBackgroundColor(Color.parseColor("#070b14"));' \
+            '        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());' \
+            '        if (controller != null) {' \
+            '            controller.setAppearanceLightStatusBars(false);' \
+            '            controller.setAppearanceLightNavigationBars(false);' \
+            '        }' \
+            '        View content = findViewById(android.R.id.content);' \
+            '        if (content != null) {' \
+            '            content.setBackgroundColor(Color.parseColor("#070b14"));' \
+            '            ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {' \
+            '                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());' \
+            '                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);' \
+            '                return WindowInsetsCompat.CONSUMED;' \
+            '            });' \
+            '            ViewCompat.requestApplyInsets(content);' \
+            '        }' \
+            '    }' \
+            '}' > "$MAIN_JAVA"
+
       - name: Remove dev screenshots from bundled APK assets
         run: rm -rf android/app/src/main/assets/public/assets/aistudio || true
 

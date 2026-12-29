@@ -41,7 +41,7 @@ body,
 
 .board-frame {
   aspect-ratio: 1 / 1;
-  width: min(94vw, calc(100dvh - 208px), 660px);
+  width: min(94vw, calc(100dvh - 216px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 660px);
   background: var(--surface-deep);
   border-radius: 18px;
   box-shadow:
@@ -51,6 +51,22 @@ body,
   position: relative;
   overflow: hidden;
   user-select: none;
+}
+
+.safe-header {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
+.safe-toast {
+  top: calc(3.75rem + env(safe-area-inset-top, 0px));
 }
 
 @media (min-width: 768px) {

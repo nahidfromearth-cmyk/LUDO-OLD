@@ -12,7 +12,6 @@ import {
 import { DiceControl } from './components/DiceControl';
 import { FireworksCanvas } from './components/FireworksCanvas';
 import { LudoBoard } from './components/LudoBoard';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { SaveSlotsModal } from './components/SaveSlotsModal';
 import { SetupLobby } from './components/SetupLobby';
 import { AudioFX } from './game/audio';
@@ -1210,32 +1209,34 @@ export default function App() {
 
   return (
     <div
-      className="min-h-[100dvh] w-full flex flex-col justify-between"
+      className="min-h-[100dvh] w-full overflow-x-clip flex flex-col justify-between"
       onClick={() => AudioFX.unlockMusic()}
     >
       <FireworksCanvas active={screen === 'GAME' && phase === 'GAMEOVER'} fullScreen />
 
       {/* Top Header Bar */}
-      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-4 py-3 z-30">
-        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+      <header className="safe-header w-full max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4 pb-2.5 sm:pb-3 z-30">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 p-[1.5px] shrink-0">
             <div className="w-full h-full rounded-[6px] bg-[#090d16] flex items-center justify-center text-amber-300">
               <Crown className="w-4 h-4" />
             </div>
           </div>
-          <span className="font-display font-bold tracking-wide text-base sm:text-lg text-white whitespace-nowrap">
+          <span
+            className={`font-display font-bold tracking-wide text-sm sm:text-lg text-white whitespace-nowrap ${
+              screen === 'GAME' ? 'hidden sm:inline' : ''
+            }`}
+          >
             {dict.title}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <PWAInstallButton lang={lang} />
-
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {screen === 'GAME' && (
             <button
               type="button"
               onClick={() => setSavesModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-300 transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-300 transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
             >
               <HardDrive className="w-3.5 h-3.5" />
               <span>
@@ -1254,7 +1255,7 @@ export default function App() {
             }}
             aria-label={musicOn ? dict.musicOff : dict.musicOn}
             title={musicOn ? dict.musicOff : dict.musicOn}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 ${
+            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 ${
               musicOn
                 ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
                 : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:text-white'
@@ -1272,7 +1273,7 @@ export default function App() {
             }}
             aria-label={soundOn ? dict.soundOff : dict.soundOn}
             title={soundOn ? dict.soundOff : dict.soundOn}
-            className="w-9 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-200 transition cursor-pointer shrink-0"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-200 transition cursor-pointer shrink-0"
           >
             {soundOn ? (
               <Volume2 className="w-4 h-4" />
@@ -1284,7 +1285,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setLang((prev) => (prev === 'en' ? 'bn' : 'en'))}
-            className="px-2.5 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-200 transition cursor-pointer whitespace-nowrap shrink-0"
+            className="px-2 sm:px-2.5 h-8 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-200 transition cursor-pointer whitespace-nowrap shrink-0"
           >
             {lang === 'en' ? 'বাংলা' : 'EN'}
           </button>
@@ -1295,7 +1296,9 @@ export default function App() {
               onClick={() =>
                 phase === 'GAMEOVER' ? returnToLobby() : setLobbyConfirmOpen(true)
               }
-              className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={dict.modeBtn}
+              title={dict.modeBtn}
+              className="inline-flex items-center justify-center gap-1.5 w-8 sm:w-auto px-0 sm:px-3 h-8 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <Home className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{dict.modeBtn}</span>
@@ -1306,7 +1309,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-[92vw]">
+        <div className="safe-toast pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 max-w-[92vw]">
           <div className="toast-pop px-4 py-2 rounded-xl bg-[#0e1626]/95 border border-amber-400/55 text-xs sm:text-sm font-semibold text-white shadow-2xl backdrop-blur-md text-center">
             {toast}
           </div>
@@ -1333,7 +1336,7 @@ export default function App() {
           onDeleteSlot={handleDeleteSlot}
         />
       ) : (
-        <main className="flex-1 w-full max-w-4xl mx-auto flex flex-col items-center justify-center gap-2.5 px-3 pb-4 z-10">
+        <main className="safe-bottom flex-1 w-full max-w-4xl mx-auto flex flex-col items-center justify-center gap-2.5 pt-1 z-10">
           {/* Top Dice Row + Score Readout */}
           <div className="w-full max-w-[660px] flex items-center justify-between gap-2">
             <DiceControl
