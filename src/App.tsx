@@ -103,7 +103,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const [soundOn, setSoundOn] = useState(true);
-  const [musicOn, setMusicOn] = useState(false);
+  const [musicOn, setMusicOn] = useState(true);
   const [savesModalOpen, setSavesModalOpen] = useState(false);
   const [lobbyConfirmOpen, setLobbyConfirmOpen] = useState(false);
 
@@ -141,6 +141,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    AudioFX.setLobbyMusic(true);
     return () => {
       sessionRef.current += 1;
       clearTimers();

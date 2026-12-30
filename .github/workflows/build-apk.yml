@@ -59,7 +59,7 @@ jobs:
                 convert "$FG_SRC" -resize "${fgsize}x${fgsize}" "$dir/ic_launcher_foreground.png"
               done
 
-              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0D2646</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
             fi
           fi
           STRINGS="android/app/src/main/res/values/strings.xml"
@@ -106,6 +106,9 @@ jobs:
             '                return WindowInsetsCompat.CONSUMED;' \
             '            });' \
             '            ViewCompat.requestApplyInsets(content);' \
+            '        }' \
+            '        if (getBridge() != null && getBridge().getWebView() != null) {' \
+            '            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);' \
             '        }' \
             '    }' \
             '' \

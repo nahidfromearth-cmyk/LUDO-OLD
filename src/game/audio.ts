@@ -16,7 +16,7 @@ class AudioEngine {
   private masterGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private enabled = true;
-  private musicEnabled = false;
+  private musicEnabled = true;
   private musicTimer: number | null = null;
   private stepIdx = 0;
   private inLobby = true;
