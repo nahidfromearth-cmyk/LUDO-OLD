@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: '/',
-          name: 'Ludo Premium — লুডু প্রিমিয়াম',
-          short_name: 'Ludo Premium',
+          name: 'LUDO PREMIUM — লুডু প্রিমিয়াম',
+          short_name: 'LUDO PREMIUM',
           description:
             'A bilingual English and Bengali Ludo board game with team and solo modes, smart bot players, and two-slot cache memory.',
           theme_color: '#070b14',

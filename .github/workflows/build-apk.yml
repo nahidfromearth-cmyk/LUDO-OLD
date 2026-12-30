@@ -59,8 +59,12 @@ jobs:
                 convert "$FG_SRC" -resize "${fgsize}x${fgsize}" "$dir/ic_launcher_foreground.png"
               done
 
-              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#000000</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0D2646</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
             fi
+          fi
+          STRINGS="android/app/src/main/res/values/strings.xml"
+          if [ -f "$STRINGS" ]; then
+            sed -i -E 's|(<string name="app_name">)[^<]*(</string>)|\1LUDO PREMIUM\2|g; s|(<string name="title_activity_main">)[^<]*(</string>)|\1LUDO PREMIUM\2|g' "$STRINGS"
           fi
 
       - name: Configure Android safe-area insets and dark system bars
