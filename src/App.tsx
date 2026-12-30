@@ -289,6 +289,7 @@ export default function App() {
   const advanceTurnRef = useRef<(snap: GameSnapshot) => void>(() => {});
 
   const modalOpenRef = useRef<boolean>(false);
+  const appHiddenRef = useRef<boolean>(typeof document !== 'undefined' ? document.hidden : false);
   const resumeBotAfterModalRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -296,10 +297,47 @@ export default function App() {
     modalOpenRef.current = isOpen;
     if (isOpen) {
       clearTimers();
-    } else if (screen === 'GAME' && phaseRef.current !== 'GAMEOVER' && phaseRef.current !== 'ANIMATING') {
+    } else if (
+      !appHiddenRef.current &&
+      screen === 'GAME' &&
+      phaseRef.current !== 'GAMEOVER' &&
+      phaseRef.current !== 'ANIMATING'
+    ) {
       resumeBotAfterModalRef.current();
     }
   }, [savesModalOpen, lobbyConfirmOpen, screen, clearTimers]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      const hidden = document.hidden;
+      appHiddenRef.current = hidden;
+      if (hidden) {
+        clearTimers();
+        AudioFX.pause();
+      } else {
+        AudioFX.resume();
+        if (
+          !modalOpenRef.current &&
+          screen === 'GAME' &&
+          phaseRef.current !== 'GAMEOVER' &&
+          phaseRef.current !== 'ANIMATING'
+        ) {
+          resumeBotAfterModalRef.current();
+        }
+      }
+    };
+    const handlePageHide = () => {
+      appHiddenRef.current = true;
+      clearTimers();
+      AudioFX.pause();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [clearTimers, screen]);
 
   const scheduleBotIfNeeded = useCallback(
     (snap: GameSnapshot, currentPhase: GamePhase) => {
@@ -307,7 +345,8 @@ export default function App() {
       if (
         currentPhase === 'GAMEOVER' ||
         currentPhase === 'ANIMATING' ||
-        modalOpenRef.current
+        modalOpenRef.current ||
+        appHiddenRef.current
       ) {
         return;
       }
@@ -317,7 +356,7 @@ export default function App() {
       const isBot = snap.seats[ctrlColor].isBot;
 
       const runStep = () => {
-        if (session !== sessionRef.current || modalOpenRef.current) return;
+        if (session !== sessionRef.current || modalOpenRef.current || appHiddenRef.current) return;
         const curSnap = snapRef.current;
         const curPhase = phaseRef.current;
         if (curPhase === 'GAMEOVER' || curPhase === 'ANIMATING') return;
@@ -355,7 +394,7 @@ export default function App() {
       }
 
       watchdogRef.current = window.setTimeout(() => {
-        if (session !== sessionRef.current || modalOpenRef.current) return;
+        if (session !== sessionRef.current || modalOpenRef.current || appHiddenRef.current) return;
         const curPhase = phaseRef.current;
         if (curPhase === 'GAMEOVER' || curPhase === 'ANIMATING') return;
         const curSnap = snapRef.current;

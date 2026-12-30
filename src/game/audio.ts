@@ -257,8 +257,31 @@ class AudioEngine {
     }
   }
 
-  cleanup(): void {
+  pause(): void {
     this.stopMusicLoop();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume(): void {
+    if (!this.enabled) return;
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx
+        .resume()
+        .then(() => {
+          if (this.musicEnabled && this.enabled && this.inLobby) {
+            this.startMusicLoop();
+          }
+        })
+        .catch(() => {});
+    } else if (this.musicEnabled && this.inLobby) {
+      this.startMusicLoop();
+    }
+  }
+
+  cleanup(): void {
+    this.pause();
   }
 
   dice(): void {

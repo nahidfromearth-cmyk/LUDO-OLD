@@ -59,7 +59,7 @@ jobs:
                 convert "$FG_SRC" -resize "${fgsize}x${fgsize}" "$dir/ic_launcher_foreground.png"
               done
 
-              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#070b14</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#000000</color>\n</resources>\n' > "$RES/values/ic_launcher_background.xml"
             fi
           fi
 
@@ -104,10 +104,31 @@ jobs:
             '            ViewCompat.requestApplyInsets(content);' \
             '        }' \
             '    }' \
+            '' \
+            '    @Override' \
+            '    public void onPause() {' \
+            '        if (getBridge() != null && getBridge().getWebView() != null) {' \
+            '            getBridge().getWebView().pauseTimers();' \
+            '        }' \
+            '        super.onPause();' \
+            '    }' \
+            '' \
+            '    @Override' \
+            '    public void onResume() {' \
+            '        super.onResume();' \
+            '        if (getBridge() != null && getBridge().getWebView() != null) {' \
+            '            getBridge().getWebView().resumeTimers();' \
+            '        }' \
+            '    }' \
             '}' > "$MAIN_JAVA"
 
-      - name: Remove dev screenshots from bundled APK assets
-        run: rm -rf android/app/src/main/assets/public/assets/aistudio || true
+      - name: Strip unused files, service worker, and external font calls from APK
+        run: |
+          PUB="android/app/src/main/assets/public"
+          rm -rf "$PUB/assets/aistudio" "$PUB/sw.js" "$PUB/registerSW.js" "$PUB/workbox-"*.js || true
+          if [ -f "$PUB/index.html" ]; then
+            sed -i -E 's|<link[^>]*fonts\.googleapis\.com[^>]*>||g; s|<link[^>]*fonts\.gstatic\.com[^>]*>||g; s|<script[^>]*registerSW\.js[^>]*></script>||g; s|<link[^>]*manifest\.webmanifest[^>]*>||g' "$PUB/index.html"
+          fi
 
       - name: Build standalone debug APK
         working-directory: android

@@ -98,8 +98,24 @@ export function FireworksCanvas({
     };
 
     let timer: number | null = null;
-    if (fullScreen && active) {
+    const stopLoop = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+
+    const startFullScreen = () => {
+      if (!fullScreen || !active || document.hidden) return;
       const launch = () => {
+        if (document.hidden) {
+          stopLoop();
+          return;
+        }
         const { w, h, dpr } = syncSize();
         AudioFX.fireworkLaunch(0);
         AudioFX.fireworkBurst(0.14);
@@ -113,21 +129,31 @@ export function FireworksCanvas({
         if (rafRef.current === null) rafRef.current = requestAnimationFrame(step);
       };
       launch();
-      timer = window.setInterval(launch, 760);
+      timer = window.setInterval(launch, 900);
+    };
+
+    if (fullScreen && active) {
+      startFullScreen();
     }
 
-    if (!fullScreen && burstKey) {
+    if (!fullScreen && burstKey && !document.hidden) {
       const { w, h, dpr } = syncSize();
       spawn(w * 0.5, h * 0.5, [burstKey.colorHex, '#FEF08A', '#FFFFFF'], 26, 0.85 * dpr);
       if (rafRef.current === null) rafRef.current = requestAnimationFrame(step);
     }
 
-    return () => {
-      if (timer !== null) window.clearInterval(timer);
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (fullScreen && active) {
+        startFullScreen();
       }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      stopLoop();
       if (fullScreen) {
         particlesRef.current = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
