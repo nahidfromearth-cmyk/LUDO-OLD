@@ -587,6 +587,53 @@ export default function App() {
           .filter((m): m is number => m !== null)
       );
 
+      // Detect if a single move breaks a 2-color team pair while an opponent single pawn sits on top
+      const brokenTeamPairCaptures: Array<{
+        mainIdx: number;
+        remainingTeamId: number;
+        oppStackedIds: number[];
+      }> = [];
+      if (move.type === 'single' && piecesToMove.length === 1) {
+        const moverPiece = piecesToMove[0];
+        const startMain =
+          moverPiece.step >= 0 && moverPiece.step <= 50 ? getMainIndex(moverPiece) : null;
+        if (startMain !== null && !SAFE_INDICES.has(startMain)) {
+          const atStart = getPiecesAtMainIdx(snap.pieces, startMain).filter(
+            (p) => p.step >= 0 && p.step <= 50
+          );
+          const moverTeam = teamOf(snap.mode, moverPiece.color);
+          const myTeamBefore = atStart.filter((p) => teamOf(snap.mode, p.color) === moverTeam);
+          const oppsBefore = atStart.filter((p) => teamOf(snap.mode, p.color) !== moverTeam);
+          const myInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, myTeamBefore);
+          const brokenTeamPair = myInfoBefore.teamPairs.find((tp) =>
+            tp.pieces.some((p) => p.id === moverPiece.id)
+          );
+
+          if (brokenTeamPair && oppsBefore.length > 0) {
+            const oppInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, oppsBefore);
+            const oppHasPair =
+              oppInfoBefore.sameColorPairs.length > 0 || oppInfoBefore.teamPairs.length > 0;
+            const remainingTeam = myTeamBefore.filter((p) => p.id !== moverPiece.id);
+
+            if (!oppHasPair && remainingTeam.length === 1) {
+              const pairSig = getOpponentPairSignatureAt(snap, startMain, oppsBefore[0].color);
+              const oppStacked = oppsBefore.filter(
+                (o) =>
+                  (Boolean(pairSig) && snap.stackedOnPairKeys[o.id] === pairSig) ||
+                  (snap.arrivalSeq[o.id] ?? 0) > brokenTeamPair.seq
+              );
+              if (oppStacked.length > 0) {
+                brokenTeamPairCaptures.push({
+                  mainIdx: startMain,
+                  remainingTeamId: remainingTeam[0].id,
+                  oppStackedIds: oppStacked.map((o) => o.id),
+                });
+              }
+            }
+          }
+        }
+      }
+
       if (move.rollIdx >= 0 && move.rollIdx < snap.rollQueue.length) {
         snap.rollQueue.splice(move.rollIdx, 1);
       }
@@ -662,6 +709,24 @@ export default function App() {
       }
 
       prevMains.forEach((m) => cleanupSquareTrackingMutable(snap, m));
+
+      // Resolve broken 2-color team pair penalty: opponent single stays safe, remaining pair pawn is captured
+      for (const entry of brokenTeamPairCaptures) {
+        const remainingPawn = snap.pieces.find(
+          (p) => p.id === entry.remainingTeamId && p.step >= 0 && p.step <= 50
+        );
+        if (remainingPawn) {
+          AudioFX.capture();
+          showToast(d.pairBreakSelfCapture);
+          const ok = await animateCaptureReturn(snap, [remainingPawn], session);
+          if (!ok) return;
+          entry.oppStackedIds.forEach((oppId) => {
+            delete snap.stackedOnPairKeys[oppId];
+          });
+          cleanupSquareTrackingMutable(snap, entry.mainIdx);
+          commitSnapshot(snap);
+        }
+      }
       const captureMain =
         move.targetMain !== null ? move.targetMain : getMainIndex(piecesToMove[0]);
       if (captureMain !== null && !SAFE_INDICES.has(captureMain)) {

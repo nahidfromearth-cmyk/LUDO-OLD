@@ -124,6 +124,7 @@ export interface Dictionary {
   twoStepPairCapture: string;
   lastPairCaptured: string;
   pairPenaltyCapture: string;
+  pairBreakSelfCapture: string;
   pairNoCapture: string;
   homeBonus: string;
   allHome: (name: string, rankText: string) => string;
@@ -213,6 +214,7 @@ export const I18N: Record<Language, Dictionary> = {
     twoStepPairCapture: '২ ধাপের একক গুটিতে জোড়া কাটা পড়েছে! বোনাস দান',
     lastPairCaptured: 'শেষে আসা জোড়া কাটা পড়েছে! বোনাস দান',
     pairPenaltyCapture: 'জোড় দান না পাওয়ায় নিজের জোড়া কাটা পড়েছে! (বোনাস নেই)',
+    pairBreakSelfCapture: 'জোড়া ভেঙে গেছে! বিপক্ষের একক গুটি সেফ, পেছনের গুটিটি কাটা পড়েছে!',
     pairNoCapture: 'জোড়া গুটি সিঙ্গেল গুটির ওপর বসেছে (কাটা যাবে না)',
     homeBonus: 'হোমে পৌঁছেছে! বোনাস দান',
     allHome: (name, rankText) =>
@@ -308,6 +310,7 @@ export const I18N: Record<Language, Dictionary> = {
     twoStepPairCapture: 'Pair captured by 2-step singles! Bonus roll',
     lastPairCaptured: 'Latest pair captured! Bonus roll',
     pairPenaltyCapture: 'No even roll — your pair captured! (No bonus)',
+    pairBreakSelfCapture: 'Pair broken! Opponent single stays safe — remaining pawn captured!',
     pairNoCapture: 'Pair landed on single pawn (no capture)',
     homeBonus: 'Reached home! Bonus roll',
     allHome: (name, rankText) =>
