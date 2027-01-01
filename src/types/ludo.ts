@@ -47,6 +47,10 @@ export interface ValidMove {
   isFromTriple?: boolean;
   tripleMain?: number | null;
   pairLabel?: string;
+  isCombo?: boolean;
+  comboRollIndices?: number[];
+  comboYardExit?: boolean;
+  comboAfterExit?: number;
 }
 
 export interface AnimCoord {

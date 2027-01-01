@@ -109,10 +109,15 @@ export function loadSaveSlots(): SaveSlotsState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return {
-      1: isValidSlotRecord(parsed['1'], 1) ? parsed['1'] : null,
-      2: isValidSlotRecord(parsed['2'], 2) ? parsed['2'] : null,
-    };
+    const slot1 = isValidSlotRecord(parsed['1'], 1) ? parsed['1'] : null;
+    const slot2 = isValidSlotRecord(parsed['2'], 2) ? parsed['2'] : null;
+    const cleaned1 = slot1 && slot1.snapshot.phase !== 'GAMEOVER' ? slot1 : null;
+    const cleaned2 = slot2 && slot2.snapshot.phase !== 'GAMEOVER' ? slot2 : null;
+    const result: SaveSlotsState = { 1: cleaned1, 2: cleaned2 };
+    if (cleaned1 !== slot1 || cleaned2 !== slot2) {
+      persistSlots(result);
+    }
+    return result;
   } catch {
     return empty;
   }

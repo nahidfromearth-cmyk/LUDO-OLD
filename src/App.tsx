@@ -19,9 +19,11 @@ import { COLOR_META, COLORS, I18N, SAFE_INDICES } from './game/constants';
 import {
   analyzeSquareGroups,
   areSameTeam,
+  buildComboMoveForPiece,
   cleanupSquareTrackingMutable,
   computeValidMoves,
   fairDiceRoll,
+  findBrokenTeamPairUnderOpponentSingle,
   getActiveColors,
   getEffectiveController,
   getMainIndex,
@@ -29,6 +31,7 @@ import {
   getPartnerColor,
   getPieceCoord,
   getPiecesAtMainIdx,
+  getSameColorHomeLaneTriple,
   getSameColorTriplePawnsAt,
   hasOnlyPairedPawns,
   hasSingleUnambiguousMove,
@@ -73,9 +76,9 @@ interface PopoverState {
 
 const DEFAULT_SEATS: SeatsMap = {
   purple: { isBot: false },
-  amber: { isBot: true },
-  emerald: { isBot: true },
-  rose: { isBot: true },
+  amber: { isBot: false },
+  emerald: { isBot: false },
+  rose: { isBot: false },
 };
 
 function sleep(ms: number): Promise<void> {
@@ -439,11 +442,18 @@ export default function App() {
       setValidMoves([]);
       setRollFilterIdx(null);
       commitSnapshot(snap, 'GAMEOVER');
-      autoSaveCurrent(snap);
+      // Auto-remove completed match from the 2-slot cache memory
+      const bound = activeSlotRef.current;
+      if (bound) {
+        const updated = deleteSaveSlot(bound);
+        setSlots(updated);
+        activeSlotRef.current = null;
+        setActiveSlotId(null);
+      }
       AudioFX.win();
       showToast(I18N[langRef.current].crownWinner(label));
     },
-    [autoSaveCurrent, clearTimers, commitSnapshot, showToast]
+    [clearTimers, commitSnapshot, showToast]
   );
 
   const checkWinner = useCallback(
@@ -588,53 +598,17 @@ export default function App() {
       );
 
       // Detect if a single move breaks a 2-color team pair while an opponent single pawn sits on top
-      const brokenTeamPairCaptures: Array<{
-        mainIdx: number;
-        remainingTeamId: number;
-        oppStackedIds: number[];
-      }> = [];
-      if (move.type === 'single' && piecesToMove.length === 1) {
-        const moverPiece = piecesToMove[0];
-        const startMain =
-          moverPiece.step >= 0 && moverPiece.step <= 50 ? getMainIndex(moverPiece) : null;
-        if (startMain !== null && !SAFE_INDICES.has(startMain)) {
-          const atStart = getPiecesAtMainIdx(snap.pieces, startMain).filter(
-            (p) => p.step >= 0 && p.step <= 50
-          );
-          const moverTeam = teamOf(snap.mode, moverPiece.color);
-          const myTeamBefore = atStart.filter((p) => teamOf(snap.mode, p.color) === moverTeam);
-          const oppsBefore = atStart.filter((p) => teamOf(snap.mode, p.color) !== moverTeam);
-          const myInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, myTeamBefore);
-          const brokenTeamPair = myInfoBefore.teamPairs.find((tp) =>
-            tp.pieces.some((p) => p.id === moverPiece.id)
-          );
+      const brokenPairInfo = findBrokenTeamPairUnderOpponentSingle(snap, move);
+      const brokenTeamPairCaptures = brokenPairInfo ? [brokenPairInfo] : [];
 
-          if (brokenTeamPair && oppsBefore.length > 0) {
-            const oppInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, oppsBefore);
-            const oppHasPair =
-              oppInfoBefore.sameColorPairs.length > 0 || oppInfoBefore.teamPairs.length > 0;
-            const remainingTeam = myTeamBefore.filter((p) => p.id !== moverPiece.id);
-
-            if (!oppHasPair && remainingTeam.length === 1) {
-              const pairSig = getOpponentPairSignatureAt(snap, startMain, oppsBefore[0].color);
-              const oppStacked = oppsBefore.filter(
-                (o) =>
-                  (Boolean(pairSig) && snap.stackedOnPairKeys[o.id] === pairSig) ||
-                  (snap.arrivalSeq[o.id] ?? 0) > brokenTeamPair.seq
-              );
-              if (oppStacked.length > 0) {
-                brokenTeamPairCaptures.push({
-                  mainIdx: startMain,
-                  remainingTeamId: remainingTeam[0].id,
-                  oppStackedIds: oppStacked.map((o) => o.id),
-                });
-              }
-            }
+      if (move.isCombo && move.comboRollIndices && move.comboRollIndices.length > 0) {
+        const sortedIndices = move.comboRollIndices.slice().sort((a, b) => b - a);
+        sortedIndices.forEach((idx) => {
+          if (idx >= 0 && idx < snap.rollQueue.length) {
+            snap.rollQueue.splice(idx, 1);
           }
-        }
-      }
-
-      if (move.rollIdx >= 0 && move.rollIdx < snap.rollQueue.length) {
+        });
+      } else if (move.rollIdx >= 0 && move.rollIdx < snap.rollQueue.length) {
         snap.rollQueue.splice(move.rollIdx, 1);
       }
       snap.selectedRollIdx = 0;
@@ -659,6 +633,23 @@ export default function App() {
         );
         if (!ok) return;
         commitSnapshot(snap);
+
+        // If this is a yard-exit combo move (e.g. 6+6+1), continue hopping the remaining steps
+        if (move.isCombo && move.comboYardExit && (move.comboAfterExit ?? 0) > 0) {
+          const extraSteps = move.comboAfterExit ?? 0;
+          for (let s = 0; s < extraSteps; s++) {
+            const fSteps = piecesToMove.map((p) => p.step);
+            const tSteps = piecesToMove.map((p) => Math.min(56, p.step + 1));
+            piecesToMove.forEach((p) => {
+              p.step = tSteps[0];
+              delete snap.stackedOnPairKeys[p.id];
+            });
+            AudioFX.hop();
+            const hopOk = await animateHop(piecesToMove, fSteps, tSteps, session, 125);
+            if (!hopOk) return;
+            commitSnapshot(snap);
+          }
+        }
       } else if (move.type === 'pair' && Array.isArray(move.targetSteps)) {
         const hopCount = move.hopCount ?? Math.floor(move.roll / 2);
         for (let h = 0; h < hopCount; h++) {
@@ -971,12 +962,24 @@ export default function App() {
       snap.consecutiveSixes = val === 6 ? snap.consecutiveSixes + 1 : 0;
 
       if (snap.consecutiveSixes >= 3) {
-        commitSnapshot(snap);
+        // Cancel the 3 consecutive sixes (zero value), but let the same player roll again
+        let removed = 0;
+        for (let i = snap.rollQueue.length - 1; i >= 0 && removed < 2; i--) {
+          if (snap.rollQueue[i] === 6) {
+            snap.rollQueue.splice(i, 1);
+            removed += 1;
+          }
+        }
+        snap.consecutiveSixes = 0;
+        snap.tripleSixSequence = [];
+        snap.phase = 'ROLL';
+        commitSnapshot(snap, 'ROLL');
+        autoSaveCurrent(snap);
         AudioFX.foul();
         showToast(d.foulSix);
-        await sleep(620);
+        await sleep(560);
         if (session !== sessionRef.current) return;
-        advanceTurn(snap);
+        scheduleBotIfNeeded(snap, 'ROLL');
         return;
       }
 
@@ -1078,8 +1081,33 @@ export default function App() {
 
       let matching = pool.filter((m) => m.pieceIds.includes(pieceId));
 
-      // Same-color 3+ pawn stack (counts as 1 pair + 1 single in ALL modes, on star or non-star squares)
-      if (clickedPiece && pMain !== null) {
+      // Same-color 3+ pawn stack (counts as 1 pair + 1 single on main track AND home lane)
+      if (clickedPiece && clickedPiece.step >= 51 && clickedPiece.step <= 55) {
+        const laneTriple = getSameColorHomeLaneTriple(
+          snap.pieces,
+          clickedPiece.step,
+          clickedPiece.color
+        );
+        if (laneTriple.length >= 3) {
+          const tripleIds = new Set(laneTriple.map((tp) => tp.id));
+          const tripleMoves = pool.filter((m) => m.pieceIds.some((id) => tripleIds.has(id)));
+          if (tripleMoves.length > 0) {
+            const orderedByArrival = laneTriple
+              .slice()
+              .sort((a, b) => (snap.arrivalSeq[a.id] ?? 0) - (snap.arrivalSeq[b.id] ?? 0));
+            const leftoverSingleId = orderedByArrival[orderedByArrival.length - 1]?.id;
+            matching = tripleMoves.slice().sort((a, b) => {
+              if (a.type !== b.type) return a.type === 'pair' ? -1 : 1;
+              if (a.type === 'single') {
+                const aIsLeftover = a.pieceIds[0] === leftoverSingleId ? 0 : 1;
+                const bIsLeftover = b.pieceIds[0] === leftoverSingleId ? 0 : 1;
+                if (aIsLeftover !== bIsLeftover) return aIsLeftover - bIsLeftover;
+              }
+              return b.roll - a.roll || a.rollIdx - b.rollIdx;
+            });
+          }
+        }
+      } else if (clickedPiece && pMain !== null) {
         const triplePawns = getSameColorTriplePawnsAt(snap.pieces, pMain, clickedPiece.color);
         if (triplePawns.length >= 3) {
           const tripleIds = new Set(triplePawns.map((tp) => tp.id));
@@ -1127,12 +1155,25 @@ export default function App() {
       const distinctOptions: ValidMove[] = [];
       const seen = new Set<string>();
       matching.forEach((m) => {
-        const key = `${m.type}:${m.roll}:${m.fromStar ? '1' : '0'}:${m.yardExit ? '1' : '0'}`;
+        const key = `${m.type}:${m.roll}:${m.yardExit ? '1' : '0'}`;
         if (!seen.has(key)) {
           seen.add(key);
           distinctOptions.push(m);
         }
       });
+
+      // Add bold red total-sum combo button when 2+ rolls are queued (and no roll chip filter is active)
+      if (rollFilterIdx === null && snap.rollQueue.length >= 2) {
+        const comboMove = buildComboMoveForPiece(
+          snap,
+          pieceId,
+          matching,
+          I18N[langRef.current].pair
+        );
+        if (comboMove) {
+          distinctOptions.push(comboMove);
+        }
+      }
 
       if (distinctOptions.length > 1) {
         if (popover && popover.pieceId === pieceId) {
@@ -1146,7 +1187,7 @@ export default function App() {
       setPopover(null);
       void executeMove(distinctOptions[0]);
     },
-    [displayedValidMoves, executeMove, popover]
+    [displayedValidMoves, executeMove, popover, rollFilterIdx]
   );
 
   // Start a new match in the specified cache slot
@@ -1259,7 +1300,9 @@ export default function App() {
     setRollFilterIdx(null);
     setSavesModalOpen(false);
     setLobbyConfirmOpen(false);
-    // Keep latest slot list synced from cache
+    // Keep latest slot list synced from cache and detach active slot
+    activeSlotRef.current = null;
+    setActiveSlotId(null);
     setSlots(loadSaveSlots());
     setScreen('LOBBY');
     AudioFX.setLobbyMusic(true);
@@ -1329,7 +1372,7 @@ export default function App() {
           </div>
           <span
             className={`font-display font-bold tracking-wide text-sm sm:text-lg text-white whitespace-nowrap ${
-              screen === 'GAME' ? 'hidden sm:inline' : ''
+              screen === 'GAME' ? 'hidden sm:inline' : 'hidden min-[400px]:inline'
             }`}
           >
             {dict.title}
@@ -1337,19 +1380,27 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {screen === 'GAME' && (
-            <button
-              type="button"
-              onClick={() => setSavesModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-300 transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
-            >
-              <HardDrive className="w-3.5 h-3.5" />
-              <span>
-                {dict.savesBtn}
-                {activeSlotId ? ` · ${activeSlotId}` : ''}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSlots(loadSaveSlots());
+              setSavesModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-amber-300 transition cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            <span>
+              {dict.savesBtn}
+              {screen === 'GAME'
+                ? activeSlotId
+                  ? ` · ${activeSlotId}`
+                  : ''
+                : (() => {
+                    const count = (slots[1] ? 1 : 0) + (slots[2] ? 1 : 0);
+                    return count > 0 ? ` · ${count}` : '';
+                  })()}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -1427,7 +1478,6 @@ export default function App() {
           mode={lobbyMode}
           seats={lobbySeats}
           slots={slots}
-          lang={lang}
           dict={dict}
           onSelectMode={setLobbyMode}
           onToggleSeat={(color) =>
@@ -1437,8 +1487,6 @@ export default function App() {
             }))
           }
           onStartNew={(slotId) => startNewGameInSlot(slotId)}
-          onResumeSlot={resumeFromSlot}
-          onDeleteSlot={handleDeleteSlot}
         />
       ) : (
         <main className="safe-bottom flex-1 w-full max-w-4xl mx-auto flex flex-col items-center justify-center gap-2.5 pt-1 z-10">
@@ -1661,7 +1709,7 @@ export default function App() {
       <SaveSlotsModal
         open={savesModalOpen}
         slots={slots}
-        activeSlotId={activeSlotId}
+        activeSlotId={screen === 'GAME' ? activeSlotId : null}
         lang={lang}
         dict={dict}
         canSaveCurrent={screen === 'GAME' && phase !== 'ANIMATING'}

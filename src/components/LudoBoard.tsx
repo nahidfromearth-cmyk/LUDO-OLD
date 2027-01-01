@@ -164,7 +164,9 @@ export function LudoBoard({
       const byColorInGroup: Partial<Record<Color, typeof group>> = {};
       group.forEach((item) => {
         const pMain = getMainIndex(item.p);
-        if (item.p.step >= 0 && item.p.step <= 50 && isPairMainIndex(pMain)) {
+        const isMainPairable = item.p.step >= 0 && item.p.step <= 50 && isPairMainIndex(pMain);
+        const isHomePairable = item.p.step >= 51 && item.p.step <= 55;
+        if (isMainPairable || isHomePairable) {
           const list = byColorInGroup[item.p.color] ?? [];
           list.push(item);
           byColorInGroup[item.p.color] = list;
@@ -608,30 +610,35 @@ export function LudoBoard({
         >
           {popover.moves
             .slice()
-            .sort((a, b) =>
-              a.type !== b.type
+            .sort((a, b) => {
+              if (Boolean(a.isCombo) !== Boolean(b.isCombo)) {
+                return a.isCombo ? 1 : -1;
+              }
+              return a.type !== b.type
                 ? a.type === 'pair'
                   ? -1
                   : 1
-                : b.roll - a.roll || a.rollIdx - b.rollIdx
-            )
+                : b.roll - a.roll || a.rollIdx - b.rollIdx;
+            })
             .map((m, idx) => {
-              const starTag = m.fromStar ? '★ ' : '';
-              const hasPairAndSingle = popover.moves.some((x) => x.type === 'pair') && popover.moves.some((x) => x.type === 'single');
-              const hops = m.hopCount ?? Math.floor(m.roll / 2);
-              const label =
-                m.type === 'pair'
-                  ? `${starTag}${dict.pair} ${m.roll} (→${hops})`
-                  : hasPairAndSingle
-                  ? `${starTag}${dict.single} ${m.roll}`
-                  : `${starTag}${m.roll}`;
-              const btnClass =
-                m.type === 'pair'
-                  ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/25 hover:bg-amber-400 text-amber-100 hover:text-slate-950 border border-amber-400/75 transition whitespace-nowrap cursor-pointer tabular-nums'
-                  : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700/80 hover:bg-white text-white hover:text-slate-950 border border-slate-500/80 transition whitespace-nowrap cursor-pointer tabular-nums';
+              const hasPairAndSingle =
+                popover.moves.some((x) => !x.isCombo && x.type === 'pair') &&
+                popover.moves.some((x) => !x.isCombo && x.type === 'single');
+              const label = m.isCombo
+                ? `${m.roll}`
+                : m.type === 'pair'
+                ? `${dict.pair} ${m.roll}`
+                : hasPairAndSingle
+                ? `${dict.single} ${m.roll}`
+                : `${m.roll}`;
+              const btnClass = m.isCombo
+                ? 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-red-600 hover:bg-red-500 text-white border border-red-300/85 shadow-sm transition whitespace-nowrap cursor-pointer tabular-nums'
+                : m.type === 'pair'
+                ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/25 hover:bg-amber-400 text-amber-100 hover:text-slate-950 border border-amber-400/75 transition whitespace-nowrap cursor-pointer tabular-nums'
+                : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700/80 hover:bg-white text-white hover:text-slate-950 border border-slate-500/80 transition whitespace-nowrap cursor-pointer tabular-nums';
               return (
                 <button
-                  key={`${m.type}-${m.roll}-${idx}`}
+                  key={`${m.isCombo ? 'combo' : m.type}-${m.roll}-${idx}`}
                   type="button"
                   onClick={() => onSelectPopoverMove(m)}
                   className={btnClass}

@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import { Bot, HardDrive, Play, Trash2, User } from 'lucide-react';
+import { Bot, User } from 'lucide-react';
 import { COLOR_META, COLORS } from '../game/constants';
 import type { Dictionary } from '../game/constants';
 import { getActiveColors } from '../game/rules';
-import { countProgressScore, formatSavedTime } from '../game/storage';
-import type { GameMode, Language, SaveSlotsState, SeatsMap, SlotId } from '../types/ludo';
-import { MiniBoardPreview } from './MiniBoardPreview';
+import { countProgressScore } from '../game/storage';
+import type { GameMode, SaveSlotsState, SeatsMap, SlotId } from '../types/ludo';
 
 interface SetupLobbyProps {
   mode: GameMode;
   seats: SeatsMap;
   slots: SaveSlotsState;
-  lang: Language;
   dict: Dictionary;
   onSelectMode: (mode: GameMode) => void;
   onToggleSeat: (color: (typeof COLORS)[number]) => void;
   onStartNew: (targetSlot: SlotId) => void;
-  onResumeSlot: (slotId: SlotId) => void;
-  onDeleteSlot: (slotId: SlotId) => void;
 }
 
 function getModeTitle(mode: GameMode, dict: Dictionary): string {
@@ -31,15 +27,11 @@ export function SetupLobby({
   mode,
   seats,
   slots,
-  lang,
   dict,
   onSelectMode,
   onToggleSeat,
   onStartNew,
-  onResumeSlot,
-  onDeleteSlot,
 }: SetupLobbyProps) {
-  const [confirmDelete, setConfirmDelete] = useState<SlotId | null>(null);
   const [overwritePromptOpen, setOverwritePromptOpen] = useState(false);
 
   const activeSet = new Set(getActiveColors(mode));
@@ -81,10 +73,10 @@ export function SetupLobby({
   ];
 
   return (
-    <main className="flex-1 w-full max-w-5xl mx-auto flex flex-col justify-center px-4 py-6 sm:py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: New Match Setup */}
-        <section className="lg:col-span-7 rounded-2xl bg-[#0e1626]/92 border border-amber-400/20 p-5 sm:p-7 flex flex-col justify-between gap-6">
+    <main className="safe-bottom flex-1 w-full max-w-2xl mx-auto flex flex-col justify-center px-3 sm:px-4 py-4 sm:py-8">
+      <div className="w-full">
+        {/* New Match Setup */}
+        <section className="w-full rounded-2xl bg-[#0e1626]/92 border border-amber-400/20 p-5 sm:p-7 flex flex-col justify-between gap-6">
           <div className="space-y-5">
             <div className="space-y-1">
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -108,7 +100,7 @@ export function SetupLobby({
                         : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
                     }`}
                   >
-                    <div className="text-sm font-bold text-white">{m.label}</div>
+                    <div className="text-[13px] sm:text-sm font-bold text-white leading-snug">{m.label}</div>
                     <div className="flex items-center gap-1.5 mt-2">
                       {m.dots.map((hex, i) => (
                         <span key={i} className="inline-flex items-center gap-1.5">
@@ -185,128 +177,6 @@ export function SetupLobby({
           >
             {dict.start}
           </button>
-        </section>
-
-        {/* Right: 2-Slot Cache Memory */}
-        <section className="lg:col-span-5 rounded-2xl bg-[#0e1626]/92 border border-slate-800 p-5 sm:p-6 flex flex-col gap-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-              <HardDrive className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>{dict.savedGamesTitle}</span>
-            </h2>
-            <p className="text-xs text-slate-400">{dict.savedGamesSub}</p>
-          </div>
-
-          <div className="flex-1 flex flex-col gap-3">
-            {([1, 2] as SlotId[]).map((slotId) => {
-              const record = slots[slotId];
-              const turnColor = record ? COLORS[record.snapshot.turnIdx] : null;
-              const isFinished = record?.snapshot.phase === 'GAMEOVER';
-
-              return (
-                <div
-                  key={slotId}
-                  className="flex-1 rounded-xl p-4 bg-[#0b1222] border border-slate-800 flex items-center gap-3.5"
-                >
-                  {record ? (
-                    <MiniBoardPreview snapshot={record.snapshot} size={76} />
-                  ) : (
-                    <div className="w-[76px] h-[76px] rounded-lg border border-dashed border-slate-700/80 bg-slate-900/40 flex items-center justify-center text-slate-600 shrink-0">
-                      <HardDrive className="w-5 h-5" />
-                    </div>
-                  )}
-
-                  <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-white">
-                        {dict.slotLabel(slotId)}
-                      </span>
-                      {record && (
-                        <span className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
-                          {formatSavedTime(record.savedAt, lang)}
-                        </span>
-                      )}
-                    </div>
-
-                    {record ? (
-                      <>
-                        <div className="text-xs text-slate-300 tabular-nums flex flex-wrap items-center gap-x-1.5">
-                          <span>{getModeTitle(record.snapshot.mode, dict)}</span>
-                          <span aria-hidden="true" className="text-slate-600">·</span>
-                          <span>{countProgressScore(record.snapshot)}</span>
-                          <span aria-hidden="true" className="text-slate-600">·</span>
-                          <span className={isFinished ? 'text-amber-300' : 'text-emerald-300'}>
-                            {isFinished ? dict.finishedStatus : dict.ongoingStatus}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-400 tabular-nums flex flex-wrap items-center gap-x-1.5">
-                          {turnColor && !isFinished && (
-                            <>
-                              <span>
-                                {dict.turnLabel}:{' '}
-                                <strong style={{ color: COLOR_META[turnColor].hex }}>
-                                  {dict.colors[turnColor]}
-                                </strong>
-                              </span>
-                              <span aria-hidden="true" className="text-slate-600">·</span>
-                            </>
-                          )}
-                          <span>{dict.movesCount(record.snapshot.moveCounter)}</span>
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => onResumeSlot(slotId)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                            <span>{dict.resume}</span>
-                          </button>
-
-                          {confirmDelete === slotId ? (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setConfirmDelete(null);
-                                  onDeleteSlot(slotId);
-                                }}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition cursor-pointer whitespace-nowrap"
-                              >
-                                {dict.confirmDelete}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDelete(null)}
-                                className="px-2 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
-                              >
-                                {dict.cancel}
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDelete(slotId)}
-                              aria-label={dict.deleteSlot}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-950/40 transition cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="space-y-1">
-                        <div className="text-xs font-medium text-slate-400">{dict.emptySlot}</div>
-                        <p className="text-[11px] text-slate-500">{dict.emptySlotHint}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </section>
       </div>
 

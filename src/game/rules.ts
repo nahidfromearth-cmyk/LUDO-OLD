@@ -263,6 +263,21 @@ export function checkSingleStepRule(
   return true;
 }
 
+export function getSquareBucketKey(piece: Piece): string | null {
+  if (piece.step >= 0 && piece.step <= 50) {
+    const m = getMainIndex(piece);
+    return m !== null ? `m:${m}` : null;
+  }
+  if (piece.step >= 51 && piece.step <= 55) {
+    return `h:${piece.step}`;
+  }
+  return null;
+}
+
+export function isHomeLanePairStep(step: number): boolean {
+  return step >= 51 && step <= 55;
+}
+
 export function hasOnlyPairedPawns(pieces: Piece[], color: Color): boolean {
   const active = pieces.filter((p) => p.color === color && p.step < 56);
   if (active.length < 2 || active.some((p) => p.step < 0 || p.step > 50)) return false;
@@ -270,7 +285,7 @@ export function hasOnlyPairedPawns(pieces: Piece[], color: Color): boolean {
   for (const p of active) {
     const m = getMainIndex(p);
     if (!isPairMainIndex(m)) return false;
-    const key = `${p.step}-${m}`;
+    const key = `m:${p.step}-${m}`;
     buckets[key] = (buckets[key] ?? 0) + 1;
   }
   return Object.values(buckets).every((cnt) => cnt >= 2);
@@ -293,6 +308,62 @@ export function getSameColorTriplePawnsAt(
   });
   const matched = Object.values(byStep).find((grp) => grp.length >= 3);
   return matched ?? list;
+}
+
+export function getSameColorHomeLaneTriple(pieces: Piece[], step: number, color: Color): Piece[] {
+  if (step < 51 || step > 55) return [];
+  const list = pieces.filter((p) => p.color === color && p.step === step);
+  return list.length >= 3 ? list : [];
+}
+
+export interface BrokenTeamPairInfo {
+  mainIdx: number;
+  remainingTeamId: number;
+  remainingColor: Color;
+  oppStackedIds: number[];
+}
+
+export function findBrokenTeamPairUnderOpponentSingle(
+  snap: Pick<GameSnapshot, 'mode' | 'pieces' | 'arrivalSeq' | 'stackedOnPairKeys'>,
+  move: ValidMove
+): BrokenTeamPairInfo | null {
+  if (move.type !== 'single' || move.pieceIds.length !== 1) return null;
+  const moverPiece = snap.pieces.find((p) => p.id === move.pieceIds[0]);
+  if (!moverPiece || moverPiece.step < 0 || moverPiece.step > 50) return null;
+  const startMain = getMainIndex(moverPiece);
+  if (startMain === null || SAFE_INDICES.has(startMain)) return null;
+
+  const atStart = getPiecesAtMainIdx(snap.pieces, startMain).filter(
+    (p) => p.step >= 0 && p.step <= 50
+  );
+  const moverTeam = teamOf(snap.mode, moverPiece.color);
+  const myTeamBefore = atStart.filter((p) => teamOf(snap.mode, p.color) === moverTeam);
+  const oppsBefore = atStart.filter((p) => teamOf(snap.mode, p.color) !== moverTeam);
+  const myInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, myTeamBefore);
+  const brokenTeamPair = myInfoBefore.teamPairs.find((tp) =>
+    tp.pieces.some((p) => p.id === moverPiece.id)
+  );
+
+  if (!brokenTeamPair || oppsBefore.length === 0) return null;
+  const oppInfoBefore = analyzeSquareGroups(snap.mode, snap.arrivalSeq, oppsBefore);
+  const oppHasPair =
+    oppInfoBefore.sameColorPairs.length > 0 || oppInfoBefore.teamPairs.length > 0;
+  const remainingTeam = myTeamBefore.filter((p) => p.id !== moverPiece.id);
+
+  if (oppHasPair || remainingTeam.length !== 1) return null;
+  const pairSig = getOpponentPairSignatureAt(snap, startMain, oppsBefore[0].color);
+  const oppStacked = oppsBefore.filter(
+    (o) =>
+      (Boolean(pairSig) && snap.stackedOnPairKeys[o.id] === pairSig) ||
+      (snap.arrivalSeq[o.id] ?? 0) > brokenTeamPair.seq
+  );
+  if (oppStacked.length === 0) return null;
+  return {
+    mainIdx: startMain,
+    remainingTeamId: remainingTeam[0].id,
+    remainingColor: remainingTeam[0].color,
+    oppStackedIds: oppStacked.map((o) => o.id),
+  };
 }
 
 export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidMove[] {
@@ -331,18 +402,17 @@ export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidM
         if (nextStep > 56 || !checkSingleStepRule(snap, p, roll, color)) return;
         const targetMain = nextStep <= 50 ? (meta.startIdx + nextStep) % 52 : null;
         const pMain = getMainIndex(p);
-        const sameCellCount =
-          pMain !== null
-            ? myPieces.filter(
-                (x) => x.step >= 0 && x.step <= 50 && getMainIndex(x) === pMain
-              ).length
-            : 0;
+        const pBucket = getSquareBucketKey(p);
+        const sameCellCount = pBucket
+          ? myPieces.filter((x) => getSquareBucketKey(x) === pBucket).length
+          : 0;
         const onStar = pMain !== null && SAFE_INDICES.has(pMain);
+        const inHomeLane = isHomeLanePairStep(p.step);
 
         if (sameCellCount >= 4) return;
         const hasOpponentDualPairHere =
           pMain !== null && !onStar && getOpponentPairSignatureAt(snap, pMain, color) !== null;
-        if (sameCellCount === 2 && !onStar && !hasOpponentDualPairHere) return;
+        if (sameCellCount === 2 && !onStar && !inHomeLane && !hasOpponentDualPairHere) return;
 
         moves.push({
           type: 'single',
@@ -357,23 +427,29 @@ export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidM
       });
     }
 
-    // Pair moves (even rolls move pair half distance)
+    // Pair moves (even rolls move pair half distance — works on main track AND home lane 51..55!)
     if (!isOddRoll) {
       const hopCount = roll / 2;
-      const groups: Record<number, Piece[]> = {};
+      const groups: Record<string, { isHomeLane: boolean; mainIdx: number | null; pieces: Piece[] }> = {};
       myPieces
-        .filter((p) => p.step >= 0 && p.step <= 50)
+        .filter((p) => p.step >= 0 && p.step <= 55)
         .forEach((p) => {
-          const m = getMainIndex(p);
-          if (m !== null) {
-            groups[m] = groups[m] ?? [];
-            groups[m].push(p);
+          const bKey = getSquareBucketKey(p);
+          if (!bKey) return;
+          if (!groups[bKey]) {
+            groups[bKey] = {
+              isHomeLane: p.step >= 51,
+              mainIdx: p.step <= 50 ? getMainIndex(p) : null,
+              pieces: [],
+            };
           }
+          groups[bKey].pieces.push(p);
         });
 
-      Object.entries(groups).forEach(([mKey, grp]) => {
-        const mNum = Number(mKey);
-        const isFromStar = SAFE_INDICES.has(mNum);
+      Object.entries(groups).forEach(([bKey, bucket]) => {
+        const grp = bucket.pieces;
+        if (grp.length < 2) return;
+        const isFromStar = bucket.mainIdx !== null && SAFE_INDICES.has(bucket.mainIdx);
         const sorted = grp
           .slice()
           .sort((a, b) => (snap.arrivalSeq[a.id] ?? 0) - (snap.arrivalSeq[b.id] ?? 0));
@@ -384,7 +460,7 @@ export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidM
             const p1 = sorted[i];
             const p2 = sorted[j];
             if (p1.color !== p2.color) continue;
-            const dedupKey = `${mNum}:${p1.color}:${roll}`;
+            const dedupKey = `${bKey}:${p1.color}:${roll}`;
             if (seenPairRoll.has(dedupKey)) continue;
 
             const n1 = p1.step + hopCount;
@@ -411,7 +487,7 @@ export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidM
               targetSteps: [n1, n2],
               targetStep: Math.max(n1, n2),
               targetMain: m1 !== null && m1 === m2 ? m1 : null,
-              tripleMain: grp.length >= 3 ? mNum : null,
+              tripleMain: grp.length >= 3 ? bucket.mainIdx : null,
             });
           }
         }
@@ -420,6 +496,80 @@ export function computeValidMoves(snap: GameSnapshot, pairLabel: string): ValidM
   });
 
   return moves;
+}
+
+export function buildComboMoveForPiece(
+  snap: GameSnapshot,
+  pieceId: number,
+  validMovesForPiece: ValidMove[],
+  pairLabel: string
+): ValidMove | null {
+  if (snap.rollQueue.length < 2) return null;
+  const piece = snap.pieces.find((p) => p.id === pieceId);
+  if (!piece || piece.step < 0 || piece.step >= 56) return null;
+
+  const diceColor = COLORS[snap.turnIdx];
+  const color = getEffectiveController(snap.mode, snap.pieces, diceColor);
+  if (piece.color !== color) return null;
+  const meta = COLOR_META[color];
+  const allIndices = snap.rollQueue.map((_, idx) => idx);
+  const totalRoll = snap.rollQueue.reduce((acc, r) => acc + r, 0);
+
+  // Can this already-exited pawn legally move a single combo consuming ALL rolls?
+  const canMoveSingle = validMovesForPiece.some((m) => m.type === 'single');
+  if (canMoveSingle) {
+    const nextStep = piece.step + totalRoll;
+    if (nextStep <= 56 && checkSingleStepRule(snap, piece, totalRoll, color)) {
+      return {
+        type: 'single',
+        pieceIds: [piece.id],
+        rollIdx: -1,
+        roll: totalRoll,
+        targetStep: nextStep,
+        targetMain: nextStep <= 50 ? (meta.startIdx + nextStep) % 52 : null,
+        isCombo: true,
+        comboRollIndices: allIndices,
+      };
+    }
+  }
+
+  // Otherwise, if ALL rolls are even and piece has a valid pair move, offer combined pair sum!
+  const pairSample = validMovesForPiece.find((m) => m.type === 'pair');
+  if (pairSample && snap.rollQueue.every((r) => r % 2 === 0)) {
+    const hopCount = totalRoll / 2;
+    const pairPieces = pairSample.pieceIds
+      .map((id) => snap.pieces.find((x) => x.id === id))
+      .filter((x): x is Piece => Boolean(x));
+    if (pairPieces.length === 2) {
+      const [p1, p2] = pairPieces;
+      const n1 = p1.step + hopCount;
+      const n2 = p2.step + hopCount;
+      if (
+        n1 <= 56 &&
+        n2 <= 56 &&
+        checkSingleStepRule(snap, p1, hopCount, color, true) &&
+        checkSingleStepRule(snap, p2, hopCount, color, true)
+      ) {
+        const m1 = n1 <= 50 ? (meta.startIdx + n1) % 52 : null;
+        const m2 = n2 <= 50 ? (meta.startIdx + n2) % 52 : null;
+        return {
+          type: 'pair',
+          pairLabel,
+          pieceIds: [p1.id, p2.id],
+          rollIdx: -1,
+          roll: totalRoll,
+          hopCount,
+          targetSteps: [n1, n2],
+          targetStep: Math.max(n1, n2),
+          targetMain: m1 !== null && m1 === m2 ? m1 : null,
+          isCombo: true,
+          comboRollIndices: allIndices,
+        };
+      }
+    }
+  }
+
+  return null;
 }
 
 export function hasSingleUnambiguousMove(validMoves: ValidMove[]): boolean {
@@ -544,6 +694,11 @@ export function pickBotMove(snap: GameSnapshot, validMoves: ValidMove[]): ValidM
 
       if (m.type === 'pair') {
         score -= 10;
+      }
+
+      // Strongly avoid breaking a 2-color team pair when an opponent single sits on top (teammate sacrifice!)
+      if (findBrokenTeamPairUnderOpponentSingle(snap, m)) {
+        score -= 55;
       }
 
       // Slight preference to advance leading pieces safely

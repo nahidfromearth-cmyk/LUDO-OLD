@@ -201,9 +201,9 @@ export function SaveSlotsModal({
                             setConfirmOverwrite(null);
                             onLoadSlot(slotId);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer whitespace-nowrap shadow-sm"
                         >
-                          <Play className="w-3.5 h-3.5" />
+                          <Play className="w-3.5 h-3.5 fill-current" />
                           <span>{dict.resume}</span>
                         </button>
                       )}
